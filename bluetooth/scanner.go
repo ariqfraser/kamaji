@@ -12,7 +12,7 @@ type AdvertisementHandler func(
 	MAC string,
 	manufacturerID uint16,
 	manufacturerData []byte,
-	serviceUUID string,
+	serviceUUID uint16,
 	serviceData []byte,
 	rssi int16,
 )
@@ -30,21 +30,21 @@ func Scan(handler AdvertisementHandler) error {
 	) {
 		mac := strings.ToUpper(device.Address.String())
 		// fmt.Printf(
-		// 	"%s manufacturer=%+v service=%+v\n",
-		// 	mac,
-		// 	device.ManufacturerData(),
-		// 	device.ServiceData(),
+		//     "%s manufacturer=%+v service=%+v\n",
+		//     mac,
+		//     device.ManufacturerData(),
+		//     device.ServiceData(),
 		// )
 		bleData := struct {
 			manufacturerID   uint16
-			serviceUUID      string
+			serviceUUID      uint16
 			manufacturerData []byte
 			serviceData      []byte
 			rssi             int16
 		}{rssi: device.RSSI}
 
 		for _, service := range device.ServiceData() {
-			bleData.serviceUUID = service.UUID.String()
+			bleData.serviceUUID = service.UUID.Get16Bit()
 			bleData.serviceData = service.Data
 		}
 

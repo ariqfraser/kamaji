@@ -3,6 +3,7 @@ package home
 
 import (
 	"fmt"
+	"time"
 
 	"kamaji/sensors"
 )
@@ -19,16 +20,32 @@ func (home *home) ProcessAdvertisement(
 	MAC string,
 	manufacturerID uint16,
 	manufacturerData []byte,
-	serviceUUID string,
+	serviceUUID uint16,
 	serviceData []byte,
 	rssi int16,
 ) {
-	_, ok := home.Sensors[MAC]
-	if ok {
-		fmt.Printf("%s %d %s %d\n", MAC, manufacturerID, serviceUUID, rssi)
-		// 	sensor.Decode(id, data)
-		// 	fmt.Printf("%s [%s] \"%s\" %s\t%.1f°C %.1f%% %d%%\n", sensor.Latest.Timestamp.Format(time.RFC3339), sensor.MAC, sensor.Alias, sensor.Room, *sensor.Latest.Temperature, *sensor.Latest.Humidity, sensor.Latest.Battery)
+	sensor, ok := home.Sensors[MAC]
+	if !ok {
+		return
 	}
+	// fmt.Printf("%s %d %d %d\n", MAC, manufacturerID, serviceUUID, rssi)
+
+	decoded := len(manufacturerData) > 0 && sensor.Decode(manufacturerID, manufacturerData, rssi) == nil
+	if serviceUUID != 0 && sensor.Decode(serviceUUID, serviceData, rssi) == nil {
+		decoded = true
+	}
+	latest := sensor.Latest
+	if !decoded || latest.Temperature == nil || latest.Humidity == nil {
+		return
+	}
+
+	battery := "unknown"
+	if latest.Battery != nil {
+		battery = fmt.Sprintf("%d%%", *latest.Battery)
+	}
+	fmt.Printf("%s %s %s\n", latest.Timestamp.Format(time.RFC3339), sensor.Alias, sensor.Room)
+	fmt.Printf("mac=%s\trssi=%d\n", MAC, rssi)
+	fmt.Printf("%.1f°C %.1f%% %s\n\n", *latest.Temperature, *latest.Humidity, battery)
 }
 
 func NewHome() *home {

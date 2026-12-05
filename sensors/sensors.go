@@ -16,13 +16,14 @@ type reading struct {
 	Humidity    *float64
 	Battery     *int
 	Timestamp   time.Time
+	RSSI        int16
 }
 
 type Decoder interface {
 	decode(manufacturerID uint16, data []byte) (reading, error)
 }
 
-func (s *Sensor) Decode(id uint16, data []byte) error {
+func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
 	reading, err := s.decoder.decode(id, data)
 	if err != nil {
 		return err
@@ -40,6 +41,7 @@ func (s *Sensor) Decode(id uint16, data []byte) error {
 		s.Latest.Battery = reading.Battery
 	}
 
+	s.Latest.RSSI = rssi
 	s.Latest.Timestamp = reading.Timestamp
 
 	return nil
