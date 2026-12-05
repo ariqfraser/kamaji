@@ -1,0 +1,55 @@
+// Package sensors
+package sensors
+
+import "time"
+
+type Sensor struct {
+	MAC     string
+	Alias   string
+	Room    string
+	Latest  reading
+	decoder Decoder
+}
+
+type reading struct {
+	Temperature *float64
+	Humidity    *float64
+	Battery     *int
+	Timestamp   time.Time
+}
+
+type Decoder interface {
+	decode(manufacturerID uint16, data []byte) (reading, error)
+}
+
+func (s *Sensor) Decode(id uint16, data []byte) error {
+	reading, err := s.decoder.decode(id, data)
+	if err != nil {
+		return err
+	}
+
+	if reading.Temperature != nil {
+		s.Latest.Temperature = reading.Temperature
+	}
+
+	if reading.Humidity != nil {
+		s.Latest.Humidity = reading.Humidity
+	}
+
+	if reading.Battery != nil {
+		s.Latest.Battery = reading.Battery
+	}
+
+	s.Latest.Timestamp = reading.Timestamp
+
+	return nil
+}
+
+func NewSensor(MAC string, alias string, room string, decoder Decoder) *Sensor {
+	return &Sensor{
+		MAC:     MAC,
+		Alias:   alias,
+		Room:    room,
+		decoder: decoder,
+	}
+}
