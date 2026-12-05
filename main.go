@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 
 	"kamaji/bluetooth"
 	"kamaji/home"
@@ -17,12 +18,14 @@ const GoveeMac1 = "A4:C1:38:8A:D3:E2"
 
 func main() {
 	home := home.NewHome()
-	home.RegisterSensor(GoveeMac1, "Govee Temp/R.H", "Study", sensors.H5075Decoder{})
-	home.RegisterSensor(SwitchbotMac1, "Switchbot Temp/R.H", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{})
-	home.RegisterSensor(SwitchbotMac2, "Switchbot Temp/R.H", "Bedroom", sensors.SwitchbotIndoorOutdoorTempDecoder{})
-	home.RegisterSensor(SwitchbotMac3, "Switchbot Temp/R.H", "Hallway", sensors.SwitchbotIndoorOutdoorTempDecoder{})
+	home.RegisterSensor(GoveeMac1, "Govee Temp/R.H", "Study", sensors.H5075Decoder{}, 0, -15)
+	home.RegisterSensor(SwitchbotMac1, "Switchbot Temp/R.H", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+	home.RegisterSensor(SwitchbotMac2, "Switchbot Temp/R.H", "Bedroom", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+	home.RegisterSensor(SwitchbotMac3, "Switchbot Temp/R.H", "Hallway", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
 
 	fmt.Printf("Home sensors: %v\n", home.Sensors)
 
-	bluetooth.Scan(home.ProcessAdvertisement)
+	err := bluetooth.Scan(home.ProcessAdvertisement)
+	fmt.Printf("%s", err)
+	os.Exit(1)
 }

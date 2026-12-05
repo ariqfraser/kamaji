@@ -4,11 +4,13 @@ package sensors
 import "time"
 
 type Sensor struct {
-	MAC     string
-	Alias   string
-	Room    string
-	Latest  reading
-	decoder Decoder
+	MAC            string
+	Alias          string
+	Room           string
+	Latest         reading
+	decoder        Decoder
+	tempOffset     int16
+	humidityOffset int16
 }
 
 type reading struct {
@@ -30,11 +32,13 @@ func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
 	}
 
 	if reading.Temperature != nil {
-		s.Latest.Temperature = reading.Temperature
+		temp := *reading.Temperature + float64(s.tempOffset)
+		s.Latest.Temperature = &temp
 	}
 
 	if reading.Humidity != nil {
-		s.Latest.Humidity = reading.Humidity
+		humidity := *reading.Humidity + float64(s.humidityOffset)
+		s.Latest.Humidity = &humidity
 	}
 
 	if reading.Battery != nil {
@@ -47,11 +51,13 @@ func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
 	return nil
 }
 
-func NewSensor(MAC string, alias string, room string, decoder Decoder) *Sensor {
+func NewSensor(MAC string, alias string, room string, decoder Decoder, tempOffset int16, humidityOffset int16) *Sensor {
 	return &Sensor{
-		MAC:     MAC,
-		Alias:   alias,
-		Room:    room,
-		decoder: decoder,
+		MAC:            MAC,
+		Alias:          alias,
+		Room:           room,
+		decoder:        decoder,
+		tempOffset:     tempOffset,
+		humidityOffset: humidityOffset,
 	}
 }

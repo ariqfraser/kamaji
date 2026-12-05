@@ -12,8 +12,8 @@ type home struct {
 	Sensors map[string]*sensors.Sensor
 }
 
-func (home *home) RegisterSensor(MAC string, alias string, room string, decoder sensors.Decoder) {
-	home.Sensors[MAC] = sensors.NewSensor(MAC, alias, room, decoder)
+func (home *home) RegisterSensor(MAC string, alias string, room string, decoder sensors.Decoder, tempOffset int16, humidityOffset int16) {
+	home.Sensors[MAC] = sensors.NewSensor(MAC, alias, room, decoder, tempOffset, humidityOffset)
 }
 
 func (home *home) ProcessAdvertisement(
