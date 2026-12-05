@@ -14,11 +14,12 @@ type Sensor struct {
 }
 
 type reading struct {
-	Temperature *float64
-	Humidity    *float64
-	Battery     *int
-	Timestamp   time.Time
-	RSSI        int16
+	Temperature      *float64
+	Humidity         *float64
+	Battery          *int
+	Timestamp        time.Time // Last climate reading.
+	BatteryTimestamp time.Time
+	RSSI             int16
 }
 
 type Decoder interface {
@@ -41,12 +42,15 @@ func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
 		s.Latest.Humidity = &humidity
 	}
 
+	if reading.Temperature != nil || reading.Humidity != nil {
+		s.Latest.Timestamp = reading.Timestamp
+	}
 	if reading.Battery != nil {
 		s.Latest.Battery = reading.Battery
+		s.Latest.BatteryTimestamp = reading.Timestamp
 	}
 
 	s.Latest.RSSI = rssi
-	s.Latest.Timestamp = reading.Timestamp
 
 	return nil
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"kamaji/bluetooth"
 	"kamaji/home"
@@ -25,7 +26,20 @@ func main() {
 
 	fmt.Printf("Home sensors: %v\n", home.Sensors)
 
-	err := bluetooth.Scan(home.ProcessAdvertisement)
-	fmt.Printf("%s", err)
-	os.Exit(1)
+	switchBot := bluetooth.PayloadIDs{
+		ManufacturerID: sensors.SwitchbotManufacturerID,
+		ServiceUUID:    sensors.SwittchBotServiceID,
+	}
+	targets := map[string]bluetooth.PayloadIDs{
+		GoveeMac1:     {ManufacturerID: sensors.GoveeManufacturerID},
+		SwitchbotMac1: switchBot,
+		SwitchbotMac2: switchBot,
+		SwitchbotMac3: switchBot,
+	}
+	const retryInterval = 5 * time.Second
+	for {
+		err := bluetooth.Scan(targets, home.ProcessAdvertisement)
+		fmt.Fprintf(os.Stderr, "Bluetooth scan stopped (%v), retrying in %s\n", err, retryInterval)
+		time.Sleep(retryInterval)
+	}
 }

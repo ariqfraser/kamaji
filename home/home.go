@@ -28,8 +28,6 @@ func (home *home) ProcessAdvertisement(
 	if !ok {
 		return
 	}
-	// fmt.Printf("%s %d %d %d\n", MAC, manufacturerID, serviceUUID, rssi)
-
 	decoded := len(manufacturerData) > 0 && sensor.Decode(manufacturerID, manufacturerData, rssi) == nil
 	if serviceUUID != 0 && sensor.Decode(serviceUUID, serviceData, rssi) == nil {
 		decoded = true
@@ -43,9 +41,9 @@ func (home *home) ProcessAdvertisement(
 	if latest.Battery != nil {
 		battery = fmt.Sprintf("%d%%", *latest.Battery)
 	}
-	fmt.Printf("%s %s %s\n", latest.Timestamp.Format(time.RFC3339), sensor.Alias, sensor.Room)
-	fmt.Printf("mac=%s\trssi=%d\n", MAC, rssi)
-	fmt.Printf("%.1f°C %.1f%% %s\n\n", *latest.Temperature, *latest.Humidity, battery)
+	fmt.Printf("%s %s %s\nmac=%s\trssi=%d\n%.1f°C %.1f%% %s\n\n",
+		latest.Timestamp.Format(time.RFC3339), sensor.Alias, sensor.Room, MAC, rssi,
+		*latest.Temperature, *latest.Humidity, battery)
 }
 
 func NewHome() *home {

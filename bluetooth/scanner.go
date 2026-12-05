@@ -1,12 +1,11 @@
-// Package bluetooth does shenanigans
+// Package bluetooth scans for sensor advertisements.
 package bluetooth
 
-import (
-	"fmt"
-	"strings"
-
-	ble "tinygo.org/x/bluetooth"
-)
+// PayloadIDs identifies a sensor's manufacturer and optional 16-bit service.
+type PayloadIDs struct {
+	ManufacturerID uint16
+	ServiceUUID    uint16
+}
 
 type AdvertisementHandler func(
 	MAC string,
@@ -17,42 +16,12 @@ type AdvertisementHandler func(
 	rssi int16,
 )
 
-func Scan(handler AdvertisementHandler) error {
-	adapter := ble.DefaultAdapter
-
-	if err := adapter.Enable(); err != nil {
-		return fmt.Errorf("enable Bluetooth: %w", err)
+func reportAdvertisement(handler AdvertisementHandler, mac string, ids PayloadIDs, manufacturer, service []byte, rssi int16) {
+	if len(manufacturer) == 0 && len(service) == 0 {
+		return
 	}
-
-	return adapter.Scan(func(
-		adapter *ble.Adapter,
-		device ble.ScanResult,
-	) {
-		mac := strings.ToUpper(device.Address.String())
-		// fmt.Printf(
-		//     "%s manufacturer=%+v service=%+v\n",
-		//     mac,
-		//     device.ManufacturerData(),
-		//     device.ServiceData(),
-		// )
-		bleData := struct {
-			manufacturerID   uint16
-			serviceUUID      uint16
-			manufacturerData []byte
-			serviceData      []byte
-			rssi             int16
-		}{rssi: device.RSSI}
-
-		for _, service := range device.ServiceData() {
-			bleData.serviceUUID = service.UUID.Get16Bit()
-			bleData.serviceData = service.Data
-		}
-
-		for _, m := range device.ManufacturerData() {
-			bleData.manufacturerData = m.Data
-			bleData.manufacturerID = m.CompanyID
-		}
-
-		handler(mac, bleData.manufacturerID, bleData.manufacturerData, bleData.serviceUUID, bleData.serviceData, bleData.rssi)
-	})
+	if len(service) == 0 {
+		ids.ServiceUUID = 0
+	}
+	handler(mac, ids.ManufacturerID, manufacturer, ids.ServiceUUID, service, rssi)
 }

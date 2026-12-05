@@ -17,17 +17,24 @@ func TestProcessSwitchBotAdvertisement(t *testing.T) {
 	for _, order := range []string{"combined", "battery first", "battery last"} {
 		t.Run(order, func(t *testing.T) {
 			h := NewHome()
-			h.RegisterSensor(mac, "SwitchBot", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{})
+			h.RegisterSensor(mac, "SwitchBot", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
 
 			switch order {
 			case "combined":
 				h.ProcessAdvertisement(mac, sensors.SwitchbotManufacturerID, manufacturerData, sensors.SwittchBotServiceID, serviceData, -62)
 			case "battery first":
 				h.ProcessAdvertisement(mac, 0, nil, sensors.SwittchBotServiceID, serviceData, -62)
+				if !h.Sensors[mac].Latest.Timestamp.IsZero() {
+					t.Fatal("battery-only advertisement set the climate timestamp")
+				}
 				h.ProcessAdvertisement(mac, sensors.SwitchbotManufacturerID, manufacturerData, 0, nil, -62)
 			case "battery last":
 				h.ProcessAdvertisement(mac, sensors.SwitchbotManufacturerID, manufacturerData, 0, nil, -62)
+				climateTime := h.Sensors[mac].Latest.Timestamp
 				h.ProcessAdvertisement(mac, 0, nil, sensors.SwittchBotServiceID, serviceData, -62)
+				if !h.Sensors[mac].Latest.Timestamp.Equal(climateTime) {
+					t.Error("battery update changed the climate timestamp")
+				}
 			}
 
 			latest := h.Sensors[mac].Latest
@@ -40,6 +47,26 @@ func TestProcessSwitchBotAdvertisement(t *testing.T) {
 			if latest.Battery == nil || *latest.Battery != 80 {
 				t.Error("expected battery level of 80%")
 			}
+			if latest.Timestamp.IsZero() || latest.BatteryTimestamp.IsZero() {
+				t.Error("expected both climate and battery timestamps")
+			}
 		})
+	}
+}
+
+func TestProcessGoveeAdvertisementAppliesCalibration(t *testing.T) {
+	const mac = "A4:C1:38:8A:D3:E2"
+	h := NewHome()
+	h.RegisterSensor(mac, "Govee", "Study", sensors.H5075Decoder{}, 0, -15)
+	h.ProcessAdvertisement(mac, sensors.GoveeManufacturerID, []byte{0, 0x02, 0xa2, 0x3b, 75, 0}, 0, nil, -58)
+
+	latest := h.Sensors[mac].Latest
+	if latest.Temperature == nil || *latest.Temperature != 17.2 ||
+		latest.Humidity == nil || *latest.Humidity != 45.3 ||
+		latest.Battery == nil || *latest.Battery != 75 {
+		t.Fatal("expected 17.2°C, 45.3% calibrated humidity and 75% battery")
+	}
+	if latest.Timestamp.IsZero() || !latest.BatteryTimestamp.Equal(latest.Timestamp) {
+		t.Fatal("expected both reading timestamps from the same Govee advertisement")
 	}
 }
