@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"kamaji/bluetooth"
 	"kamaji/home"
 	"kamaji/sensors"
 )
@@ -22,4 +23,6 @@ func main() {
 	home.RegisterSensor(SwitchbotMac3, "Switchbot Temp/R.H", "Hallway", sensors.SwitchbotIndoorOutdoorTempDecoder{})
 
 	fmt.Printf("Home sensors: %v\n", home.Sensors)
+
+	bluetooth.Scan(home.ProcessAdvertisement)
 }
