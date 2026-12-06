@@ -1,0 +1,26 @@
+{
+  "name": "kamaji-frontend",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dashboard": "npm run dev -w dashboard",
+    "studio": "npm run dev -w studio",
+    "build": "npm run build --workspaces",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.88.0",
+    "svelte": "^5.46.4"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^24.0.0",
+    "svelte-check": "^4.7.9",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1"
+  }
+}

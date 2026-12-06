@@ -1,0 +1,367 @@
+{
+  "version": 1,
+  "name": "Example home",
+  "rooms": [
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "shape": "rectangle",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          4.8,
+          0
+        ],
+        [
+          4.8,
+          3.5
+        ],
+        [
+          0,
+          3.5
+        ]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [
+            3.7439999999999998,
+            3.5
+          ]
+        },
+        {
+          "type": "window",
+          "at": [
+            1.68,
+            0
+          ]
+        },
+        {
+          "type": "sensor",
+          "at": [
+            0.45,
+            0.45
+          ],
+          "sensorId": "bedroom"
+        },
+        {
+          "type": "radiator",
+          "at": [
+            4.05,
+            3.05
+          ]
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "bedroom"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "bedroom"
+      }
+    },
+    {
+      "id": "study",
+      "name": "Study",
+      "shape": "rectangle",
+      "points": [
+        [
+          4.8,
+          0
+        ],
+        [
+          7.7,
+          0
+        ],
+        [
+          7.7,
+          3.5
+        ],
+        [
+          4.8,
+          3.5
+        ]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [
+            7.061999999999999,
+            3.5
+          ]
+        },
+        {
+          "type": "window",
+          "at": [
+            5.8149999999999995,
+            0
+          ]
+        },
+        {
+          "type": "sensor",
+          "at": [
+            5.25,
+            0.45
+          ],
+          "sensorId": "study"
+        },
+        {
+          "type": "radiator",
+          "at": [
+            6.949999999999999,
+            3.05
+          ]
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "study"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "study"
+      }
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "shape": "rectangle",
+      "points": [
+        [
+          7.7,
+          0
+        ],
+        [
+          10.5,
+          0
+        ],
+        [
+          10.5,
+          3.5
+        ],
+        [
+          7.7,
+          3.5
+        ]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [
+            9.884,
+            3.5
+          ]
+        },
+        {
+          "type": "window",
+          "at": [
+            8.68,
+            0
+          ]
+        }
+      ],
+      "temperature": {
+        "type": "inherit",
+        "room": "hallway"
+      },
+      "humidity": {
+        "type": "unavailable"
+      }
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "shape": "rectangle",
+      "points": [
+        [
+          0,
+          3.5
+        ],
+        [
+          10.5,
+          3.5
+        ],
+        [
+          10.5,
+          5
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [
+            8.19,
+            3.5
+          ]
+        },
+        {
+          "type": "sensor",
+          "at": [
+            0.45,
+            3.95
+          ],
+          "sensorId": "hallway"
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "hallway"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "hallway"
+      }
+    },
+    {
+      "id": "living-room",
+      "name": "Living room",
+      "shape": "rectangle",
+      "points": [
+        [
+          0,
+          5
+        ],
+        [
+          6.2,
+          5
+        ],
+        [
+          6.2,
+          8.6
+        ],
+        [
+          0,
+          8.6
+        ]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [
+            4.836,
+            5
+          ]
+        },
+        {
+          "type": "window",
+          "at": [
+            2.17,
+            8.6
+          ]
+        },
+        {
+          "type": "sensor",
+          "at": [
+            0.45,
+            5.45
+          ],
+          "sensorId": "living-room"
+        },
+        {
+          "type": "radiator",
+          "at": [
+            5.45,
+            8.15
+          ]
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "living-room"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "living-room"
+      }
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "shape": "rectangle",
+      "points": [
+        [
+          6.2,
+          5
+        ],
+        [
+          10.5,
+          5
+        ],
+        [
+          10.5,
+          8.6
+        ],
+        [
+          6.2,
+          8.6
+        ]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [
+            9.554,
+            5
+          ]
+        },
+        {
+          "type": "window",
+          "at": [
+            7.705,
+            8.6
+          ]
+        }
+      ],
+      "temperature": {
+        "type": "weighted",
+        "inputs": [
+          {
+            "room": "living-room",
+            "weight": 2
+          },
+          {
+            "room": "hallway",
+            "weight": 1
+          }
+        ]
+      },
+      "humidity": {
+        "type": "unavailable"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "hallway",
+      "bedroom"
+    ],
+    [
+      "hallway",
+      "study"
+    ],
+    [
+      "hallway",
+      "bathroom"
+    ],
+    [
+      "hallway",
+      "living-room"
+    ],
+    [
+      "hallway",
+      "kitchen"
+    ],
+    [
+      "living-room",
+      "kitchen"
+    ]
+  ]
+}

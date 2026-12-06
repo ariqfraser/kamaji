@@ -35,6 +35,8 @@ func main() {
 	listen := flag.String("listen", "127.0.0.1:8080", "HTTP address on loopback or a trusted LAN IP")
 	interval := flag.Duration("sample-interval", time.Minute, "interval between saved reading batches")
 	retentionDays := flag.Int("retention-days", 90, "days of SQLite history to keep")
+	dashboardDir := flag.String("dashboard-dir", filepath.Join(userHome, ".kamaji", "dashboard"), "compiled dashboard directory")
+	floorplanPath := flag.String("floorplan", filepath.Join(userHome, ".kamaji", "floorplan.json"), "external floorplan JSON file")
 	flag.Parse()
 	if *interval <= 0 || *retentionDays < 1 || time.Duration(*retentionDays) > (1<<63-1)/(24*time.Hour) {
 		log.Fatal("sample interval and retention days must be positive and within range")
@@ -42,12 +44,12 @@ func main() {
 	if *path == "" {
 		log.Fatal("database path cannot be empty")
 	}
-	if err := run(*path, *listen, *interval, time.Duration(*retentionDays)*24*time.Hour); err != nil {
+	if err := run(*path, *listen, *interval, time.Duration(*retentionDays)*24*time.Hour, *dashboardDir, *floorplanPath); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(path, listen string, interval, retention time.Duration) error {
+func run(path, listen string, interval, retention time.Duration, dashboardDir, floorplanPath string) error {
 	host, _, err := net.SplitHostPort(listen)
 	if err != nil {
 		return fmt.Errorf("HTTP listen address: %w", err)
@@ -77,7 +79,7 @@ func run(path, listen string, interval, retention time.Duration) error {
 	defer stop()
 	service := api.New(registry, store, retention)
 	server := &http.Server{
-		Handler:           service.Handler(),
+		Handler:           dashboardHandler(service.Handler(), dashboardDir, floorplanPath),
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,

@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "name": "Ground floor",
+  "rooms": [
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "shape": "polygon",
+      "points": [
+        [0, 0],
+        [5.11, 0],
+        [5.11, 3.3],
+        [0.38, 3.3],
+        [0.38, 1.95],
+        [0, 1.95]
+      ],
+      "fixtures": [
+        {
+          "type": "sensor",
+          "sensorId": "bedroom",
+          "at": [0.53, 0.5]
+        },
+        {
+          "type": "window",
+          "at": [0, 0.975],
+          "width": 1.95,
+          "rotation": 90
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "bedroom"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "bedroom"
+      }
+    },
+    {
+      "id": "study",
+      "name": "Study",
+      "shape": "rectangle",
+      "points": [
+        [0.38, 3.3],
+        [3.91, 3.3],
+        [3.91, 6.25],
+        [0.38, 6.25]
+      ],
+      "fixtures": [
+        {
+          "type": "sensor",
+          "sensorId": "study",
+          "at": [0.78, 3.75]
+        },
+        {
+          "type": "window",
+          "at": [0.38, 4.83],
+          "width": 1.32,
+          "rotation": 90
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "study"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "study"
+      }
+    },
+    {
+      "id": "living-room",
+      "name": "Living room",
+      "shape": "polygon",
+      "points": [
+        [5.11, 0],
+        [8.41, 0],
+        [8.41, 4.8],
+        [7.35, 4.8],
+        [7.35, 4.42],
+        [6.8, 4.42],
+        [6.8, 4.6],
+        [6.39, 4.6],
+        [6.39, 4.42],
+        [5.86, 4.42],
+        [5.86, 4.8],
+        [5.11, 4.8]
+      ],
+      "fixtures": [
+        {
+          "type": "sensor",
+          "sensorId": "living-room",
+          "at": [7.96, 0.48]
+        },
+        {
+          "type": "window",
+          "at": [8.41, 2.32],
+          "width": 1.48,
+          "rotation": 90
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "living-room"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "living-room"
+      }
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "shape": "rectangle",
+      "points": [
+        [5.11, 4.8],
+        [6.66, 4.8],
+        [6.66, 7.37],
+        [5.11, 7.37]
+      ],
+      "fixtures": [
+        {
+          "type": "window",
+          "at": [6.09, 7.37],
+          "width": 0.7
+        }
+      ],
+      "temperature": {
+        "type": "inherit",
+        "room": "hallway"
+      },
+      "humidity": {
+        "type": "unavailable"
+      }
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "shape": "rectangle",
+      "points": [
+        [6.66, 4.8],
+        [8.41, 4.8],
+        [8.41, 7.37],
+        [6.66, 7.37]
+      ],
+      "fixtures": [
+        {
+          "type": "door",
+          "at": [7.89, 4.8],
+          "width": 0.72,
+          "rotation": 180
+        },
+        {
+          "type": "window",
+          "at": [8.41, 5.75],
+          "width": 1.13,
+          "rotation": 90
+        }
+      ],
+      "temperature": {
+        "type": "inherit",
+        "room": "living-room"
+      },
+      "humidity": {
+        "type": "unavailable"
+      }
+    },
+    {
+      "id": "storage",
+      "name": "Storage",
+      "shape": "rectangle",
+      "points": [
+        [2.2, 6.25],
+        [3.91, 6.25],
+        [3.91, 7.37],
+        [2.2, 7.37]
+      ],
+      "fixtures": [],
+      "temperature": {
+        "type": "unavailable"
+      },
+      "humidity": {
+        "type": "unavailable"
+      }
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "shape": "rectangle",
+      "points": [
+        [3.91, 3.3],
+        [5.11, 3.3],
+        [5.11, 7.37],
+        [3.91, 7.37]
+      ],
+      "fixtures": [
+        {
+          "type": "sensor",
+          "sensorId": "hallway",
+          "at": [4.23, 5.85]
+        },
+        {
+          "type": "door",
+          "at": [4.36, 3.3],
+          "width": 0.75,
+          "hinge": "right"
+        },
+        {
+          "type": "door",
+          "at": [3.91, 3.96],
+          "width": 0.74,
+          "rotation": 270
+        },
+        {
+          "type": "door",
+          "at": [5.11, 3.91],
+          "width": 0.73,
+          "rotation": 90,
+          "hinge": "right"
+        },
+        {
+          "type": "door",
+          "at": [5.11, 5.19],
+          "width": 0.73,
+          "rotation": 90
+        },
+        {
+          "type": "door",
+          "at": [3.91, 6.92],
+          "width": 0.74,
+          "rotation": 90,
+          "hinge": "right"
+        },
+        {
+          "type": "door",
+          "at": [4.58, 7.37],
+          "width": 0.74,
+          "hinge": "right"
+        }
+      ],
+      "temperature": {
+        "type": "sensor",
+        "id": "hallway"
+      },
+      "humidity": {
+        "type": "sensor",
+        "id": "hallway"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "hallway",
+      "bedroom"
+    ],
+    [
+      "hallway",
+      "study"
+    ],
+    [
+      "hallway",
+      "living-room"
+    ],
+    [
+      "hallway",
+      "bathroom"
+    ],
+    [
+      "hallway",
+      "storage"
+    ],
+    [
+      "living-room",
+      "kitchen"
+    ]
+  ]
+}
