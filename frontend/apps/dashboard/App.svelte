@@ -9,6 +9,7 @@
     Heater,
     ChevronRight,
     CalendarDays,
+    Activity,
   } from '@lucide/svelte'
   import Thermostat from './Thermostat.svelte'
   import PlanView from './PlanView.svelte'
@@ -16,11 +17,13 @@
   import { resolve, staleAfter } from '../../packages/floorplan/resolve'
   import { getJSON, type Sensor } from '../../packages/api-client'
   import { devices, type Selection, type Samples } from './lib/climate'
-  type Page = 'home' | 'devices' | 'insights'
+  import type { SystemState } from './lib/system'
+  type Page = 'home' | 'devices' | 'insights' | 'diagnostics'
   const links = [
     { id: 'home', name: 'Home', icon: House },
     { id: 'devices', name: 'Devices', icon: Cpu },
     { id: 'insights', name: 'Insights', icon: ChartNoAxesCombined },
+    { id: 'diagnostics', name: 'Diagnostics', icon: Activity },
   ] as const
   function locationPage(): Page {
     return links.find((l) => '#' + l.id === location.hash)?.id ?? 'home'
@@ -31,6 +34,7 @@
   let sensors = $state.raw<Sensor[]>([]),
     connection = $state('Connecting'),
     now = $state(Date.now())
+  let systemStats = $state.raw<SystemState | null>(null)
   let visible = $state(!document.hidden)
   let selected = $state<Selection | null>(null),
     sheetOpen = $state(false)
@@ -77,6 +81,16 @@
     if (!visible || page === 'insights') return
     connection = 'Connecting'
     const stream = new EventSource('/api/v1/readings/live')
+    stream.addEventListener('system_stats', (event) => {
+      try {
+        const data: SystemState = JSON.parse(event.data)
+        if (typeof data.interval_seconds !== 'number' || (data.latest && typeof data.latest.timestamp !== 'string')) throw new Error()
+        systemStats = data
+        now = Date.now()
+      } catch {
+        connection = 'Invalid system stats'
+      }
+    })
     stream.addEventListener('snapshot', (event) => {
       try {
         const data: Sensor[] = JSON.parse(event.data)
@@ -156,6 +170,10 @@
           </button>
         {:else}<p class="muted">No devices available.</p>{/each}
       </section>
+    {:else if page === 'diagnostics'}
+      {#await import('./Diagnostics.svelte')}<p role="status">Loading diagnostics.</p>
+      {:then module}<module.default stats={systemStats} {now} />
+      {:catch}<p role="alert">Diagnostics could not be loaded. Reload the page to retry.</p>{/await}
     {:else}
       {#await import('./Insights.svelte')}<p role="status">Loading insights…</p>
       {:then module}<module.default {plan} {inspect} />

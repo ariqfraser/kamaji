@@ -244,7 +244,7 @@ small {
   width: 58px;
   height: 7px;
   border-radius: 4px;
-  background: linear-gradient(90deg, hsl(38 32% 19%), hsl(14 57% 34%));
+  background: linear-gradient(90deg, #253c80, #225d8c 20%, #206b65 40%, #91732c 60%, #a5532d 80%, #962f40);
 }
 .scale.hum {
   background: linear-gradient(90deg, hsl(210 36% 19%), hsl(188 55% 29%));

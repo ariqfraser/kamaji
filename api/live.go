@@ -48,6 +48,22 @@ func (a *API) live(w http.ResponseWriter, r *http.Request) {
 	if err := sendSnapshot(); err != nil {
 		return
 	}
+	var lastStats []byte
+	sendStats := func() error {
+		if a.stats == nil {
+			return nil
+		}
+		state := a.stats.Snapshot()
+		data, err := json.Marshal(state)
+		if err != nil || bytes.Equal(data, lastStats) {
+			return err
+		}
+		lastStats = data
+		return write([]byte("event: system_stats\ndata: " + string(data) + "\n\n"))
+	}
+	if err := sendStats(); err != nil {
+		return
+	}
 	updates := time.NewTicker(time.Second)
 	defer updates.Stop()
 	heartbeat := time.NewTicker(15 * time.Second)
@@ -58,6 +74,9 @@ func (a *API) live(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-updates.C:
 			if err := sendSnapshot(); err != nil {
+				return
+			}
+			if err := sendStats(); err != nil {
 				return
 			}
 		case <-heartbeat.C:

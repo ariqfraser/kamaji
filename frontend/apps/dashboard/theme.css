@@ -439,6 +439,7 @@ main {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  max-width: calc(100vw - 20px);
   padding: 5px;
   gap: 3px;
   border: 1px solid #464039;
@@ -733,7 +734,10 @@ main {
     padding: 7px 8px;
   }
   .dock a {
-    padding-inline: 16px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 10px;
+    font-size: 11px;
   }
   .controller-note {
     font-size: 11px;

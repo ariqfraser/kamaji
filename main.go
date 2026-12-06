@@ -20,6 +20,7 @@ import (
 	"kamaji/home"
 	"kamaji/sensors"
 	"kamaji/storage"
+	"kamaji/systemstats"
 )
 
 const (
@@ -35,6 +36,8 @@ func main() {
 	listen := flag.String("listen", "127.0.0.1:8080", "HTTP address on loopback or a trusted LAN IP")
 	interval := flag.Duration("sample-interval", time.Minute, "interval between saved reading batches")
 	retentionDays := flag.Int("retention-days", 90, "days of SQLite history to keep")
+	statsInterval := flag.Duration("stats-interval", 10*time.Second, "interval between system stats samples")
+	statsRetentionDays := flag.Int("stats-retention-days", 7, "days of system stats history to keep")
 	dashboardDir := flag.String("dashboard-dir", filepath.Join(userHome, ".kamaji", "dashboard"), "compiled dashboard directory")
 	floorplanPath := flag.String("floorplan", filepath.Join(userHome, ".kamaji", "floorplan.json"), "external floorplan JSON file")
 	flag.Parse()
@@ -44,12 +47,17 @@ func main() {
 	if *path == "" {
 		log.Fatal("database path cannot be empty")
 	}
-	if err := run(*path, *listen, *interval, time.Duration(*retentionDays)*24*time.Hour, *dashboardDir, *floorplanPath); err != nil {
+	if *statsInterval < time.Second || *statsRetentionDays < 1 || time.Duration(*statsRetentionDays) > (1<<63-1)/(24*time.Hour) {
+		log.Fatal("stats interval must be at least 1s and stats retention days must be positive and within range")
+	}
+	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds | log.LUTC)
+	if err := run(*path, *listen, *interval, time.Duration(*retentionDays)*24*time.Hour, *dashboardDir, *floorplanPath,
+		*statsInterval, time.Duration(*statsRetentionDays)*24*time.Hour); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(path, listen string, interval, retention time.Duration, dashboardDir, floorplanPath string) error {
+func run(path, listen string, interval, retention time.Duration, dashboardDir, floorplanPath string, statsInterval, statsRetention time.Duration) error {
 	host, _, err := net.SplitHostPort(listen)
 	if err != nil {
 		return fmt.Errorf("HTTP listen address: %w", err)
@@ -78,6 +86,8 @@ func run(path, listen string, interval, retention time.Duration, dashboardDir, f
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	service := api.New(registry, store, retention)
+	stats := systemstats.New(path, statsInterval, statsRetention, store, service.Activity)
+	service.WithSystemStats(stats, statsRetention)
 	server := &http.Server{
 		Handler:           dashboardHandler(service.Handler(), dashboardDir, floorplanPath),
 		BaseContext:       func(net.Listener) context.Context { return ctx },
@@ -91,6 +101,11 @@ func run(path, listen string, interval, retention time.Duration, dashboardDir, f
 		store.Run(ctx, registry.Snapshot, interval, retention)
 	}()
 	go scanBluetooth(ctx, registry, service)
+	statsDone := make(chan struct{})
+	go func() {
+		defer close(statsDone)
+		stats.Run(ctx)
+	}()
 
 	serveErr := make(chan error, 1)
 	go func() {
@@ -109,6 +124,7 @@ func run(path, listen string, interval, retention time.Duration, dashboardDir, f
 		log.Printf("HTTP shutdown: %v", shutdownErr)
 	}
 	<-workerDone
+	<-statsDone
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}

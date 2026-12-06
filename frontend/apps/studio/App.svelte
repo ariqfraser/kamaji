@@ -466,8 +466,8 @@
               <Droplets />Humidity
             </button>
           </div>
-          {metric === 'temperature' ? '14°C' : '25%'}<i class="scale" class:hum={metric === 'humidity'}
-          ></i>{metric === 'temperature' ? '28°C' : '80%'}<i class="hatch"></i>Estimated
+          {metric === 'temperature' ? '12°C' : '25%'}<i class="scale" class:hum={metric === 'humidity'}
+          ></i>{metric === 'temperature' ? '27°C' : '80%'}<i class="hatch"></i>Estimated
         </div>
       {:else}<div class="legend">
           <label><input type="checkbox" bind:checked={snap} /> Snap to 0.25 m</label>

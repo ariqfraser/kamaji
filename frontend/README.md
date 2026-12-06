@@ -10,7 +10,7 @@ Dashboard and Studio start with the ground floor in `default/floorplan.json`. Do
 
 The kitchen inherits temperature from the living room through their connecting door. The bathroom inherits from the hallway. Storage has no reading, and unsensored rooms have no humidity estimate. Both sources are editable in Studio. Coordinates and opening widths are in metres, and rotations are clockwise degrees in drawing coordinates.
 
-The colour scales span 14–28 °C and 25–80% RH. Hatching and ≈ indicate estimates. Freshness uses the backend's two-minute threshold. A stale direct value retains its label and loses its heatmap colour. An estimate requires all contributors to be fresh. Playback uses raw data, including two minutes of pre-window context, for periods of up to six hours. The API point limit still applies at shorter sampling intervals.
+The colour scales span 12–27 °C and 25–80% RH. Temperature colours interpolate through stops at 12, 15, 18, 21, 24, and 27 °C. Hatching and ≈ indicate estimates. Freshness uses the backend's two-minute threshold. A stale direct value retains its label and loses its heatmap colour. An estimate requires all contributors to be fresh. Playback uses raw data, including two minutes of pre-window context, for periods of up to six hours. The API point limit still applies at shorter sampling intervals.
 
 ## Deployment
 

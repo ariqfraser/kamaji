@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -40,10 +41,12 @@ type State struct {
 }
 
 type Store struct {
-	path   string
-	writer *sql.DB
-	reader *sql.DB
-	state  atomic.Pointer[State]
+	path        string
+	writer      *sql.DB
+	reader      *sql.DB
+	state       atomic.Pointer[State]
+	initMu      sync.Mutex
+	initialized bool
 }
 
 func New(path string) (*Store, error) {
@@ -83,6 +86,11 @@ func (s *Store) State() State {
 }
 
 func (s *Store) initialize(ctx context.Context) error {
+	s.initMu.Lock()
+	defer s.initMu.Unlock()
+	if s.initialized {
+		return nil
+	}
 	if err := os.MkdirAll(filepath.Dir(s.path), 0700); err != nil {
 		return err
 	}
@@ -108,10 +116,20 @@ func (s *Store) initialize(ctx context.Context) error {
 			return err
 		}
 	case 1:
+	case 2:
 	default:
 		return fmt.Errorf("unsupported SQLite schema version %d", version)
 	}
-	return tx.Commit()
+	if version < 2 {
+		if _, err := tx.ExecContext(ctx, systemSchema); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	s.initialized = true
+	return nil
 }
 
 // Run owns database initialization, writes, and retention. Snapshot performs

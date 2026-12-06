@@ -9,16 +9,29 @@ import (
 	"kamaji/home"
 	"kamaji/sensors"
 	"kamaji/storage"
+	"kamaji/systemstats"
 )
 
 const staleAfter = 2 * time.Minute
 
 type API struct {
-	home      *home.Home
-	store     *storage.Store
-	retention time.Duration
-	scanning  atomic.Bool
-	streams   chan struct{}
+	home           *home.Home
+	store          *storage.Store
+	retention      time.Duration
+	scanning       atomic.Bool
+	streams        chan struct{}
+	stats          *systemstats.Monitor
+	statsRetention time.Duration
+}
+
+// WithSystemStats is configured before serving requests.
+func (a *API) WithSystemStats(stats *systemstats.Monitor, retention time.Duration) *API {
+	a.stats, a.statsRetention = stats, retention
+	return a
+}
+
+func (a *API) Activity() systemstats.Activity {
+	return systemstats.Activity{ActiveStreams: len(a.streams), Scanning: a.scanning.Load()}
 }
 
 func New(h *home.Home, store *storage.Store, retention time.Duration) *API {
@@ -37,6 +50,8 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/sensors/{id}/readings", a.history)
 	mux.HandleFunc("GET /api/v1/readings", a.history)
 	mux.HandleFunc("GET /api/v1/readings/live", a.live)
+	mux.HandleFunc("GET /api/v1/system/stats", a.systemStats)
+	mux.HandleFunc("GET /api/v1/system/stats/history", a.systemHistory)
 	return mux
 }
 

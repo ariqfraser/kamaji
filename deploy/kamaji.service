@@ -1,0 +1,21 @@
+[Unit]
+Description=Kamaji smart home sensors and diagnostics
+After=bluetooth.service network.target
+Wants=bluetooth.service
+
+[Service]
+Type=simple
+User=admin
+WorkingDirectory=/home/admin
+Environment=KAMAJI_LISTEN=127.0.0.1:8080
+EnvironmentFile=-/etc/default/kamaji
+ExecStart=/home/admin/kamaji -listen ${KAMAJI_LISTEN}
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kamaji
+
+[Install]
+WantedBy=multi-user.target
