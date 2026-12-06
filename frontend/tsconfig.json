@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "paths": { "$lib": ["./apps/dashboard/lib"], "$lib/*": ["./apps/dashboard/lib/*"] },
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,

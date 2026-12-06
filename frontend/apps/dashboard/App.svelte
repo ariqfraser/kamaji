@@ -2,426 +2,184 @@
   import { onMount } from 'svelte'
   import {
     Waves,
-    LayoutDashboard,
-    History,
-    Layers,
+    House,
+    Cpu,
+    ChartNoAxesCombined,
     Radio,
-    Thermometer,
-    Droplets,
-    Flame,
-    Play,
-    Pause,
-    Battery,
-    Signal,
-    Clock3,
+    Heater,
+    ChevronRight,
+    CalendarDays,
   } from '@lucide/svelte'
-  import Floorplan from '../../packages/components/Floorplan.svelte'
-  import { parsePlan, sources, type Plan, type Metric } from '../../packages/floorplan/model'
-  import { display, missing, resolve, staleAfter, type Sample } from '../../packages/floorplan/resolve'
-  import { getJSON, history, samplesAt, type Sensor, type HistoryPoint } from '../../packages/api-client'
-
-  let mode = $state<'live' | 'history'>('live')
-  let plan = $state<Plan | null>(null),
-    planError = $state('')
-  let metric = $state<Metric>('temperature'),
-    selected = $state('')
-  let sensors = $state<Sensor[]>([]),
-    connection = $state('Connecting')
-  let now = $state(Date.now()),
-    cursor = $state(0),
-    playing = $state(false),
-    speed = $state(60)
-  let hours = $state(1),
-    endInput = $state('')
-  let from = $state(0),
-    to = $state(0),
-    loaded = $state(false),
-    loading = $state(false),
-    historyError = $state('')
-  let rows = $state.raw(new Map<string, HistoryPoint[]>())
-  let request: AbortController | undefined
-  const clock = $derived(mode === 'live' ? now : cursor)
-  const samples = $derived(
-    mode === 'live' ? new Map<string, Sample>(sensors.map((s) => [s.id, s])) : samplesAt(rows, cursor),
-  )
-  const results = $derived(plan ? resolve(plan, samples, clock, metric) : new Map())
-  const room = $derived(plan?.rooms.find((r) => r.id === selected))
-  const physical = $derived(
-    plan?.rooms.flatMap((r) =>
-      r.fixtures.filter((f) => f.type === 'sensor').map((f) => ({ room: r, id: f.sensorId! })),
-    ) ?? [],
-  )
-  const fmtTime = (n: number) => new Date(n).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  const fmtDate = (n: number) => new Date(n).toLocaleDateString([], { month: 'short', day: 'numeric' })
-  function seen(t?: string) {
-    return t ? fmtDate(Date.parse(t)) + ', ' + fmtTime(Date.parse(t)) : 'Unknown'
+  import Thermostat from './Thermostat.svelte'
+  import PlanView from './PlanView.svelte'
+  import { parsePlan, type Plan } from '../../packages/floorplan/model'
+  import { resolve, staleAfter } from '../../packages/floorplan/resolve'
+  import { getJSON, type Sensor } from '../../packages/api-client'
+  import { devices, type Selection, type Samples } from './lib/climate'
+  type Page = 'home' | 'devices' | 'insights'
+  const links = [
+    { id: 'home', name: 'Home', icon: House },
+    { id: 'devices', name: 'Devices', icon: Cpu },
+    { id: 'insights', name: 'Insights', icon: ChartNoAxesCombined },
+  ] as const
+  function locationPage(): Page {
+    return links.find((l) => '#' + l.id === location.hash)?.id ?? 'home'
   }
-
+  let page = $state<Page>(locationPage()),
+    plan = $state.raw<Plan | null>(null),
+    planError = $state('')
+  let sensors = $state.raw<Sensor[]>([]),
+    connection = $state('Connecting'),
+    now = $state(Date.now())
+  let visible = $state(!document.hidden)
+  let selected = $state<Selection | null>(null),
+    sheetOpen = $state(false)
+  let archive = $state.raw<{ samples: Samples; clock: number } | null>(null)
+  let opener: HTMLElement | SVGElement | null = null
+  const samples = $derived(new Map(sensors.map((s) => [s.id, s])))
+  const temperatures = $derived(plan ? resolve(plan, samples, now, 'temperature') : new Map())
+  const inventory = $derived(devices(plan, sensors))
+  const date = $derived(
+    new Date(now).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }),
+  )
+  function inspect(item: Selection, past?: Samples, clock?: number) {
+    opener = document.activeElement as HTMLElement | SVGElement | null
+    archive = past && clock !== undefined ? { samples: past, clock } : null
+    selected = item
+    sheetOpen = true
+  }
+  function navigate() {
+    page = locationPage()
+    sheetOpen = false
+    selected = null
+    archive = null
+    window.scrollTo(0, 0)
+    document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
+  }
   onMount(() => {
     const abort = new AbortController()
     getJSON<unknown>('/floorplan.json', abort.signal)
-      .then((data) => {
-        plan = parsePlan(data)
-        selected = plan.rooms[0]?.id ?? ''
-      })
+      .then((data) => (plan = parsePlan(data)))
       .catch((e) => {
-        if (!abort.signal.aborted) planError = 'Floorplan could not be loaded. ' + e.message
+        if (!abort.signal.aborted) planError = 'Floorplan unavailable. ' + e.message
       })
-    const timer = setInterval(() => (now = Date.now()), 1000)
+    const visibility = () => {
+      visible = !document.hidden
+      now = Date.now()
+    }
+    document.addEventListener('visibilitychange', visibility)
     return () => {
-      clearInterval(timer)
       abort.abort()
-      request?.abort()
+      document.removeEventListener('visibilitychange', visibility)
     }
   })
-
   $effect(() => {
-    if (mode !== 'live') return
+    if (!visible || page === 'insights') return
     connection = 'Connecting'
     const stream = new EventSource('/api/v1/readings/live')
     stream.addEventListener('snapshot', (event) => {
       try {
-        const snapshot: Sensor[] = JSON.parse(event.data)
-        if (!Array.isArray(snapshot)) throw new Error()
-        sensors = snapshot
+        const data: Sensor[] = JSON.parse(event.data)
+        if (!Array.isArray(data) || !data.every((s) => s && typeof s.id === 'string')) throw new Error()
+        sensors = data
         now = Date.now()
         connection = 'Connected'
       } catch {
         connection = 'Invalid snapshot'
       }
     })
-    stream.onerror = () => {
-      connection = 'Reconnecting'
+    stream.onerror = () => (connection = 'Reconnecting')
+    const timer = setInterval(() => (now = Date.now()), 1000)
+    return () => {
+      stream.close()
+      clearInterval(timer)
     }
-    return () => stream.close()
-  })
-
-  async function loadHistory() {
-    request?.abort()
-    request = new AbortController()
-    const signal = request.signal
-    playing = false
-    loaded = false
-    rows = new Map()
-    historyError = ''
-    loading = true
-    to = endInput ? new Date(endInput).getTime() : Date.now()
-    from = to - hours * 3600000
-    cursor = from
-    try {
-      const period = await history(from, to, signal)
-      if (signal.aborted) return
-      rows = period
-      loaded = true
-    } catch (e) {
-      if (!signal.aborted) historyError = e instanceof Error ? e.message : 'History unavailable.'
-    } finally {
-      if (!signal.aborted) loading = false
-    }
-  }
-  function switchMode(next: typeof mode) {
-    if (mode === next) return
-    mode = next
-    if (next === 'history') {
-      void loadHistory()
-    } else {
-      request?.abort()
-      playing = false
-    }
-  }
-  $effect(() => {
-    if (!playing) return
-    let previous = performance.now()
-    const timer = setInterval(() => {
-      const next = performance.now()
-      cursor = Math.min(to - 1, cursor + (next - previous) * speed)
-      previous = next
-      if (cursor >= to - 1) playing = false
-    }, 150)
-    return () => clearInterval(timer)
   })
 </script>
 
-<header class="bar">
-  <div class="bar-inner">
-    <div class="brand"><Waves />Kamaji</div>
-    <nav aria-label="Dashboard">
-      <button class:current={mode === 'live'} onclick={() => switchMode('live')}>
-        <LayoutDashboard />Overview
-      </button><button class:current={mode === 'history'} onclick={() => switchMode('history')}>
-        <History />Playback
-      </button>
-    </nav>
-    <div class="bar-end">
-      <i class="dot" class:ok={mode === 'live' && connection === 'Connected'}></i>{mode === 'live'
-        ? connection
-        : 'Historical view'}
+<svelte:window onhashchange={navigate} />
+<svelte:head><title>{links.find((l) => l.id === page)?.name} · Kamaji</title></svelte:head>
+<a
+  class="skip"
+  href="#content"
+  onclick={(e) => {
+    e.preventDefault()
+    document.querySelector<HTMLElement>('main')?.focus()
+  }}>Skip to content</a
+>
+<div class="shell">
+  <header class="masthead">
+    <a href="#home" class="brand" aria-label="Kamaji home"
+      ><span class="brand-mark"><Waves size={24} strokeWidth={1.75} /></span>Kamaji</a
+    >
+    <div class="mast-meta">
+      <span class="today"><CalendarDays size={14} />{date}</span>
+      <span class="connection" role="status"
+        ><i class:online={page !== 'insights' && connection === 'Connected'}></i>{page === 'insights'
+          ? 'History'
+          : connection}</span
+      >
     </div>
-  </div>
-</header>
-<main>
-  <div class="page-head">
-    <div>
-      <h1>{mode === 'live' ? 'Home overview' : 'Historical playback'}</h1>
-      <p>{plan?.name ?? 'Kamaji'}{plan ? ' · ' + plan.rooms.length + ' rooms' : ''}</p>
-    </div>
-    <span class="inline small">
-      <Clock3 />{new Date(now).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'long' })}
-    </span>
-  </div>
-  {#if planError}<p class="error" role="alert">{planError}</p>{/if}
-  <div class="stack">
-    {#if mode === 'history'}<section class="panel pad stack" aria-label="Playback controls">
-        <form
-          class="tools"
-          onsubmit={(e) => {
-            e.preventDefault()
-            void loadHistory()
-          }}
-        >
-          <label class="field">
-            Period<select bind:value={hours}>
-              <option value={1}>1 hour</option><option value={3}>3 hours</option><option value={6}>
-                6 hours
-              </option>
-            </select>
-          </label>
-          <label class="field">
-            Ending at (local time)<input type="datetime-local" bind:value={endInput} />
-          </label><button class="primary" type="submit">Load readings</button>
-          <span class="small">
-            {loading
-              ? 'Loading readings…'
-              : loaded
-                ? fmtDate(from) + ' · ' + fmtTime(from) + ' – ' + fmtTime(to)
-                : ''}
-          </span>
-        </form>
-        {#if historyError}<div class="error" role="alert">{historyError}</div>{/if}
-        {#if loaded && !rows.size}<div class="small">No readings in this period.</div>{/if}
-        <div class="timeline">
-          <button
-            disabled={!loaded || !rows.size}
-            aria-label={playing ? 'Pause playback' : 'Play history'}
-            onclick={() => {
-              if (cursor >= to - 1) cursor = from
-              playing = !playing
-            }}
-          >
-            {#if playing}<Pause />{:else}<Play />{/if}
-          </button>
-          <input
-            aria-label="Playback time"
-            type="range"
-            min={from}
-            max={Math.max(from, to - 1)}
-            step="any"
-            disabled={!loaded}
-            value={cursor}
-            oninput={(e) => {
-              playing = false
-              cursor = +e.currentTarget.value
-            }}
-          />
-          <span class="mono">{cursor ? fmtTime(cursor) : '—'}</span><select
-            aria-label="Playback speed"
-            bind:value={speed}
-          >
-            {#each [1, 10, 60, 300] as s}<option value={s}>{s}×</option>{/each}
-          </select>
-        </div>
-      </section>{/if}
-
-    <div class="layout">
-      <section class="panel">
-        <div class="panel-head">
-          <h2 class="inline"><Layers />Floorplan</h2>
-          <div class="seg" aria-label="Heatmap metric">
-            <button
-              class:chosen={metric === 'temperature'}
-              aria-pressed={metric === 'temperature'}
-              onclick={() => (metric = 'temperature')}
+  </header>
+  <main id="content" tabindex="-1">
+    {#if planError}<p role="alert" class="error">{planError}</p>{/if}
+    {#if page === 'home'}
+      <div class="home-layout">
+        <Thermostat results={temperatures} oninspect={() => inspect({ average: true })} />
+        {#if plan}<PlanView {plan} {samples} clock={now} {inspect} />
+        {:else if !planError}<p class="muted" role="status">Loading floorplan…</p>{/if}
+      </div>
+    {:else if page === 'devices'}
+      <header class="page-title">
+        <h1>Devices</h1>
+        <p>{inventory.length} household {inventory.length === 1 ? 'device' : 'devices'}</p>
+      </header>
+      <section class="device-list" aria-label="Household devices">
+        {#each inventory as device}
+          {@const s = samples.get(device.id)}
+          {@const t = Date.parse(s?.latest?.timestamp ?? '')}
+          {@const available = t <= now && (s?.latest?.temperature != null || s?.latest?.humidity != null)}
+          <button class="device-row" onclick={() => inspect({ device })}>
+            <span class="device-icon"
+              >{#if device.kind === 'radiator'}<Heater />{:else}<Radio />{/if}</span
             >
-              <Thermometer />Temperature
-            </button>
-            <button
-              class:chosen={metric === 'humidity'}
-              aria-pressed={metric === 'humidity'}
-              onclick={() => (metric = 'humidity')}
-            >
-              <Droplets />Humidity
-            </button>
-          </div>
-        </div>
-        <div class="map-area">
-          {#if plan}<Floorplan
-              {plan}
-              {results}
-              {metric}
-              {selected}
-              onselect={(id) => (selected = id)}
-            />{:else}<div class="empty">
-              {planError ? 'Floorplan unavailable' : 'Loading floorplan…'}
-            </div>{/if}
-        </div>
-        <div class="legend">
-          <span>{metric === 'temperature' ? '14°C' : '25%'}</span><i
-            class="scale"
-            class:hum={metric === 'humidity'}
-          ></i><span>{metric === 'temperature' ? '28°C' : '80%'}</span><span class="inline">
-            <i class="hatch"></i>Estimated
-          </span><span>— No reading</span>
-        </div>
-      </section>
-      <section class="panel">
-        <div class="panel-head">
-          <h2 class="inline"><Radio />Sensors</h2>
-          <span class="tag">{physical.length} placed</span>
-        </div>
-        {#each physical as sensor}
-          {@const reading = samples.get(sensor.id)?.latest}
-          {@const time = Date.parse(reading?.timestamp ?? '')}
-          {@const fresh = time <= clock && clock - time < staleAfter && !samples.get(sensor.id)?.stale}
-          <button
-            class="sensor-row"
-            class:sel={sensor.room.id === selected}
-            onclick={() => (selected = sensor.room.id)}
-          >
-            <span>
-              <strong>{sensor.room.name}</strong><small>
-                <i class="dot" class:ok={fresh} class:warn={!!time && !fresh}></i>{!time
+            <span class="device-name"><strong>{device.name}</strong><small>{device.location}</small></span>
+            <span class="device-state"
+              >{device.kind === 'radiator'
+                ? 'Control unavailable'
+                : !available
                   ? 'No reading'
-                  : fresh
-                    ? 'Fresh'
-                    : 'Stale'}
-              </small>
-            </span>
-            <span class="numbers">
-              {reading?.[metric] == null
-                ? '—'
-                : reading[metric]!.toFixed(metric === 'temperature' ? 1 : 0) +
-                  (metric === 'temperature' ? '°C' : '%')}<small>
-                <Battery size={15} />{reading?.battery == null ? '—' : reading.battery + '%'}
-              </small>
-            </span>
-          </button>
-        {:else}<div class="empty">No sensors placed.</div>{/each}
-      </section>
-    </div>
-    <div class="layout">
-      <section class="panel pad stack">
-        <div class="row">
-          <h2>{room?.name ?? 'Room details'}</h2>
-          <span class="tag">Room details</span>
-        </div>
-        {#if room}
-          {@const result = results.get(room.id) ?? missing}
-          {@const source = room[metric]}
-          {@const reading = source.type === 'sensor' ? samples.get(source.id)?.latest : null}
-          <div class="detail">
-            <strong>{display(result, metric)}</strong>
-            <div>
-              {source.type === 'sensor'
-                ? 'Physical sensor'
-                : source.type === 'unavailable'
-                  ? 'Unavailable'
-                  : 'Estimated'}<small>
-                {result.status === 'missing'
-                  ? 'No reading'
-                  : result.status === 'stale'
+                  : s?.stale || now - t >= staleAfter
                     ? 'Stale'
-                    : 'Fresh'}{source.type === 'sensor' ? ' · ' + source.id : ''}
-              </small>
-            </div>
-          </div>
-          {#if source.type === 'sensor'}<div class="tools small">
-              <span class="inline">
-                <Signal />{reading?.rssi == null ? 'Signal unknown' : reading.rssi + ' dBm'}
-              </span><span>Climate · {seen(reading?.timestamp)}</span><span>
-                Battery · {seen(reading?.battery_timestamp)}
-              </span>
-            </div>
-          {:else if result.estimated}<div class="small">
-              From {sources(source)
-                .map((id) => plan?.rooms.find((r) => r.id === id)?.name)
-                .join(', ')}
-            </div>{/if}
-        {/if}
+                    : 'Measured'}</span
+            ><ChevronRight size={17} />
+          </button>
+        {:else}<p class="muted">No devices available.</p>{/each}
       </section>
-      <section class="panel pad stack">
-        <h2 class="inline"><Flame />Heating</h2>
-        <div>
-          <strong>Controller unavailable</strong>
-          <p class="small">
-            Heating status, target temperature, schedules and overrides require a connected heating service.
-          </p>
-        </div>
-      </section>
-    </div>
-  </div>
-</main>
-
-<style>
-  .timeline {
-    display: grid;
-    grid-template-columns: auto 1fr auto auto;
-    align-items: center;
-    gap: 12px;
-  }
-  form.tools {
-    align-items: end;
-  }
-  .sensor-row {
-    background: var(--paper);
-    display: flex;
-    width: 100%;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    padding: 16px 21px;
-    text-align: left;
-    justify-content: space-between;
-  }
-  .sensor-row.sel {
-    background: #222c3b;
-    box-shadow: inset 3px 0 var(--accent);
-  }
-  .sensor-row strong {
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .sensor-row small,
-  .detail small {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 5px;
-    font-size: 12px;
-    font-weight: 400;
-  }
-  .numbers {
-    font:
-      19px ui-monospace,
-      monospace;
-    text-align: right;
-  }
-  .numbers small {
-    justify-content: end;
-  }
-  .detail {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-  .detail > strong {
-    font-size: 34px;
-    font-weight: 550;
-    letter-spacing: -1.5px;
-  }
-  .detail > div {
-    font-size: 14px;
-  }
-  .panel p {
-    margin: 5px 0 0;
-  }
-</style>
+    {:else}
+      {#await import('./Insights.svelte')}<p role="status">Loading insights…</p>
+      {:then module}<module.default {plan} {inspect} />
+      {:catch}<p role="alert">Insights could not be loaded. Reload the page to retry.</p>{/await}
+    {/if}
+  </main>
+</div>
+<nav class="dock" aria-label="Main navigation">
+  {#each links as link}<a href={'#' + link.id} aria-current={page === link.id ? 'page' : undefined}
+      ><link.icon size={18} /><span>{link.name}</span></a
+    >{/each}
+</nav>
+{#if selected}
+  {#await import('./DetailSheet.svelte') then module}
+    <module.default
+      item={selected}
+      {plan}
+      samples={archive?.samples ?? samples}
+      sensors={archive ? [] : sensors}
+      clock={archive?.clock ?? now}
+      historical={!!archive}
+      bind:open={sheetOpen}
+      restore={() => opener?.focus({ preventScroll: true })}
+      select={(item) => (selected = item)}
+    />
+  {:catch}<p role="alert" class="error">Details could not be loaded. Reload the page to retry.</p>{/await}
+{/if}
