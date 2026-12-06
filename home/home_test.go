@@ -17,27 +17,27 @@ func TestProcessSwitchBotAdvertisement(t *testing.T) {
 	for _, order := range []string{"combined", "battery first", "battery last"} {
 		t.Run(order, func(t *testing.T) {
 			h := NewHome()
-			h.RegisterSensor(mac, "SwitchBot", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+			h.RegisterSensor("living-room", mac, "SwitchBot", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
 
 			switch order {
 			case "combined":
 				h.ProcessAdvertisement(mac, sensors.SwitchbotManufacturerID, manufacturerData, sensors.SwittchBotServiceID, serviceData, -62)
 			case "battery first":
 				h.ProcessAdvertisement(mac, 0, nil, sensors.SwittchBotServiceID, serviceData, -62)
-				if !h.Sensors[mac].Latest.Timestamp.IsZero() {
+				if !h.Snapshot()[0].Latest.Timestamp.IsZero() {
 					t.Fatal("battery-only advertisement set the climate timestamp")
 				}
 				h.ProcessAdvertisement(mac, sensors.SwitchbotManufacturerID, manufacturerData, 0, nil, -62)
 			case "battery last":
 				h.ProcessAdvertisement(mac, sensors.SwitchbotManufacturerID, manufacturerData, 0, nil, -62)
-				climateTime := h.Sensors[mac].Latest.Timestamp
+				climateTime := h.Snapshot()[0].Latest.Timestamp
 				h.ProcessAdvertisement(mac, 0, nil, sensors.SwittchBotServiceID, serviceData, -62)
-				if !h.Sensors[mac].Latest.Timestamp.Equal(climateTime) {
+				if !h.Snapshot()[0].Latest.Timestamp.Equal(climateTime) {
 					t.Error("battery update changed the climate timestamp")
 				}
 			}
 
-			latest := h.Sensors[mac].Latest
+			latest := h.Snapshot()[0].Latest
 			if latest.Temperature == nil || *latest.Temperature != 21.5 {
 				t.Error("expected temperature of 21.5°C")
 			}
@@ -57,10 +57,10 @@ func TestProcessSwitchBotAdvertisement(t *testing.T) {
 func TestProcessGoveeAdvertisementAppliesCalibration(t *testing.T) {
 	const mac = "A4:C1:38:8A:D3:E2"
 	h := NewHome()
-	h.RegisterSensor(mac, "Govee", "Study", sensors.H5075Decoder{}, 0, -15)
+	h.RegisterSensor("study", mac, "Govee", "Study", sensors.H5075Decoder{}, 0, -15)
 	h.ProcessAdvertisement(mac, sensors.GoveeManufacturerID, []byte{0, 0x02, 0xa2, 0x3b, 75, 0}, 0, nil, -58)
 
-	latest := h.Sensors[mac].Latest
+	latest := h.Snapshot()[0].Latest
 	if latest.Temperature == nil || *latest.Temperature != 17.2 ||
 		latest.Humidity == nil || *latest.Humidity != 45.3 ||
 		latest.Battery == nil || *latest.Battery != 75 {

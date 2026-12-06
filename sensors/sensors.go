@@ -4,26 +4,28 @@ package sensors
 import "time"
 
 type Sensor struct {
+	ID             string
 	MAC            string
 	Alias          string
 	Room           string
-	Latest         reading
+	Latest         Reading
 	decoder        Decoder
 	tempOffset     int16
 	humidityOffset int16
 }
 
-type reading struct {
-	Temperature      *float64
-	Humidity         *float64
-	Battery          *int
-	Timestamp        time.Time // Last climate reading.
-	BatteryTimestamp time.Time
-	RSSI             int16
+type Reading struct {
+	Temperature      *float64  `json:"temperature"`
+	Humidity         *float64  `json:"humidity"`
+	Battery          *int      `json:"battery"`
+	Timestamp        time.Time `json:"timestamp,omitzero"` // Last climate reading.
+	BatteryTimestamp time.Time `json:"battery_timestamp,omitzero"`
+	RSSI             int16     `json:"rssi"`
+	ClimateRSSI      int16     `json:"-"`
 }
 
 type Decoder interface {
-	decode(manufacturerID uint16, data []byte) (reading, error)
+	decode(manufacturerID uint16, data []byte) (Reading, error)
 }
 
 func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
@@ -44,6 +46,7 @@ func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
 
 	if reading.Temperature != nil || reading.Humidity != nil {
 		s.Latest.Timestamp = reading.Timestamp
+		s.Latest.ClimateRSSI = rssi
 	}
 	if reading.Battery != nil {
 		s.Latest.Battery = reading.Battery
@@ -55,9 +58,10 @@ func (s *Sensor) Decode(id uint16, data []byte, rssi int16) error {
 	return nil
 }
 
-func NewSensor(MAC string, alias string, room string, decoder Decoder, tempOffset int16, humidityOffset int16) *Sensor {
+func NewSensor(id, mac, alias, room string, decoder Decoder, tempOffset, humidityOffset int16) *Sensor {
 	return &Sensor{
-		MAC:            MAC,
+		ID:             id,
+		MAC:            mac,
 		Alias:          alias,
 		Room:           room,
 		decoder:        decoder,

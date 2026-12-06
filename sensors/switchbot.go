@@ -17,11 +17,11 @@ const (
 
 type SwitchbotIndoorOutdoorTempDecoder struct{}
 
-func (d SwitchbotIndoorOutdoorTempDecoder) decode(id uint16, data []byte) (reading, error) {
+func (d SwitchbotIndoorOutdoorTempDecoder) decode(id uint16, data []byte) (Reading, error) {
 	switch id {
 	case SwitchbotManufacturerID:
 		if len(data) != sbManufactureLength {
-			return reading{}, fmt.Errorf("[switchbot] invalid data length: %d", len(data))
+			return Reading{}, fmt.Errorf("[switchbot] invalid data length: %d", len(data))
 		}
 
 		whole := float64(data[9] & 0x7F)
@@ -35,7 +35,7 @@ func (d SwitchbotIndoorOutdoorTempDecoder) decode(id uint16, data []byte) (readi
 			temperature = -temperature
 		}
 
-		return reading{
+		return Reading{
 			Temperature: &temperature,
 			Humidity:    &humidity,
 			Timestamp:   time.Now(),
@@ -43,15 +43,15 @@ func (d SwitchbotIndoorOutdoorTempDecoder) decode(id uint16, data []byte) (readi
 
 	case SwittchBotServiceID:
 		if len(data) != sbServiceLength {
-			return reading{}, fmt.Errorf("[switchbot] invalid data length: %d", len(data))
+			return Reading{}, fmt.Errorf("[switchbot] invalid data length: %d", len(data))
 		}
 		battery := int(data[2] & 0x7F)
 
-		return reading{
+		return Reading{
 			Battery:   &battery,
 			Timestamp: time.Now(),
 		}, nil
 	}
 
-	return reading{}, fmt.Errorf("[switchbot] invalid ID")
+	return Reading{}, fmt.Errorf("[switchbot] invalid ID")
 }

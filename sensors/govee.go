@@ -9,13 +9,13 @@ const GoveeManufacturerID = 0xEC88
 
 type H5075Decoder struct{}
 
-func (d H5075Decoder) decode(manufacturerID uint16, data []byte) (reading, error) {
+func (d H5075Decoder) decode(manufacturerID uint16, data []byte) (Reading, error) {
 	if manufacturerID != GoveeManufacturerID {
-		return reading{}, fmt.Errorf("[h5075] invalid manufacturer ID: %d", manufacturerID)
+		return Reading{}, fmt.Errorf("[h5075] invalid manufacturer ID: %d", manufacturerID)
 	}
 
 	if len(data) != 6 {
-		return reading{}, fmt.Errorf("[h5075] invalid data length: %d", len(data))
+		return Reading{}, fmt.Errorf("[h5075] invalid data length: %d", len(data))
 	}
 
 	// Combine three individual bytes into one 24-bit integer.
@@ -39,7 +39,7 @@ func (d H5075Decoder) decode(manufacturerID uint16, data []byte) (reading, error
 	// Extract battery percentage.
 	battery := int(data[4] & 0x7F)
 
-	return reading{
+	return Reading{
 		Temperature: &temperature,
 		Humidity:    &humidity,
 		Battery:     &battery,

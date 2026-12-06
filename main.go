@@ -1,13 +1,25 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"flag"
 	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"net/netip"
 	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
 	"time"
 
+	"kamaji/api"
 	"kamaji/bluetooth"
 	"kamaji/home"
 	"kamaji/sensors"
+	"kamaji/storage"
 )
 
 const (
@@ -18,14 +30,90 @@ const (
 const GoveeMac1 = "A4:C1:38:8A:D3:E2"
 
 func main() {
-	home := home.NewHome()
-	home.RegisterSensor(GoveeMac1, "Govee Temp/R.H", "Study", sensors.H5075Decoder{}, 0, -15)
-	home.RegisterSensor(SwitchbotMac1, "Switchbot Temp/R.H", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
-	home.RegisterSensor(SwitchbotMac2, "Switchbot Temp/R.H", "Bedroom", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
-	home.RegisterSensor(SwitchbotMac3, "Switchbot Temp/R.H", "Hallway", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+	userHome, _ := os.UserHomeDir()
+	path := flag.String("db", filepath.Join(userHome, ".kamaji", "readings.db"), "SQLite database path")
+	listen := flag.String("listen", "127.0.0.1:8080", "HTTP address on loopback or a trusted LAN IP")
+	interval := flag.Duration("sample-interval", time.Minute, "interval between saved reading batches")
+	retentionDays := flag.Int("retention-days", 90, "days of SQLite history to keep")
+	flag.Parse()
+	if *interval <= 0 || *retentionDays < 1 || time.Duration(*retentionDays) > (1<<63-1)/(24*time.Hour) {
+		log.Fatal("sample interval and retention days must be positive and within range")
+	}
+	if *path == "" {
+		log.Fatal("database path cannot be empty")
+	}
+	if err := run(*path, *listen, *interval, time.Duration(*retentionDays)*24*time.Hour); err != nil {
+		log.Fatal(err)
+	}
+}
 
-	fmt.Printf("Home sensors: %v\n", home.Sensors)
+func run(path, listen string, interval, retention time.Duration) error {
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil {
+		return fmt.Errorf("HTTP listen address: %w", err)
+	}
+	ip, ipErr := netip.ParseAddr(host)
+	if host != "localhost" && (ipErr != nil || !(ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())) {
+		return errors.New("listen address must specify localhost, a loopback IP, or a private LAN IP")
+	}
+	listener, err := net.Listen("tcp", listen)
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	store, err := storage.New(path)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
 
+	registry := home.NewHome()
+	registry.RegisterSensor("study", GoveeMac1, "Govee Temp/R.H", "Study", sensors.H5075Decoder{}, 0, -15)
+	registry.RegisterSensor("living-room", SwitchbotMac1, "Switchbot Temp/R.H", "Living Room", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+	registry.RegisterSensor("bedroom", SwitchbotMac2, "Switchbot Temp/R.H", "Bedroom", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+	registry.RegisterSensor("hallway", SwitchbotMac3, "Switchbot Temp/R.H", "Hallway", sensors.SwitchbotIndoorOutdoorTempDecoder{}, 0, 0)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	service := api.New(registry, store, retention)
+	server := &http.Server{
+		Handler:           service.Handler(),
+		BaseContext:       func(net.Listener) context.Context { return ctx },
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    8 << 10,
+	}
+	workerDone := make(chan struct{})
+	go func() {
+		defer close(workerDone)
+		store.Run(ctx, registry.Snapshot, interval, retention)
+	}()
+	go scanBluetooth(ctx, registry, service)
+
+	serveErr := make(chan error, 1)
+	go func() {
+		log.Printf("Kamaji HTTP listening on %s", listener.Addr())
+		serveErr <- server.Serve(listener)
+	}()
+	select {
+	case <-ctx.Done():
+	case err = <-serveErr:
+		stop()
+	}
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if shutdownErr := server.Shutdown(shutdown); shutdownErr != nil {
+		server.Close()
+		log.Printf("HTTP shutdown: %v", shutdownErr)
+	}
+	<-workerDone
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+func scanBluetooth(ctx context.Context, registry *home.Home, service *api.API) {
 	switchBot := bluetooth.PayloadIDs{
 		ManufacturerID: sensors.SwitchbotManufacturerID,
 		ServiceUUID:    sensors.SwittchBotServiceID,
@@ -37,9 +125,16 @@ func main() {
 		SwitchbotMac3: switchBot,
 	}
 	const retryInterval = 5 * time.Second
-	for {
-		err := bluetooth.Scan(targets, home.ProcessAdvertisement)
-		fmt.Fprintf(os.Stderr, "Bluetooth scan stopped (%v), retrying in %s\n", err, retryInterval)
-		time.Sleep(retryInterval)
+	for ctx.Err() == nil {
+		service.SetScanning(true)
+		err := bluetooth.Scan(targets, registry.ProcessAdvertisement)
+		service.SetScanning(false)
+		log.Printf("Bluetooth scan stopped (%v), retrying in %s", err, retryInterval)
+		timer := time.NewTimer(retryInterval)
+		select {
+		case <-timer.C:
+		case <-ctx.Done():
+			timer.Stop()
+		}
 	}
 }
