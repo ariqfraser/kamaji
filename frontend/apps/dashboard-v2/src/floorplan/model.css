@@ -1,0 +1,939 @@
+@font-face {
+  font-family: Manrope;
+  src: url(./manrope.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(./instrument.woff2) format("woff2");
+}
+@scope (.floorplan) {
+  #stage {
+    --edge: clamp(20px, 3.8vw, 72px);
+    --pad: clamp(22px, 3vw, 44px);
+    --curve: cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: block;
+    padding: 16px;
+    height: 100dvh;
+    min-height: 500px;
+    overflow: hidden;
+    isolation: isolate;
+    position: relative;
+    background: #090c12;
+    color: #f4f7ff;
+    font:
+      500 14px/1.45 Manrope,
+      system-ui,
+      sans-serif;
+    letter-spacing: -0.015em;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stage [hidden] {
+    display: none !important;
+  }
+  #stage button {
+    font: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0;
+    white-space: nowrap;
+    position: relative;
+    touch-action: manipulation;
+  }
+  #stage button:focus-visible {
+    outline: 2px solid #a9defb;
+    outline-offset: 4px;
+  }
+  #stage button:active {
+    scale: 0.97;
+  }
+  #stage[data-pointer] button:focus,
+  #stage[data-pointer] canvas:focus {
+    outline: 0;
+  }
+  #stage svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+    display: block;
+  }
+  #stage #model,
+  #traces,
+  #labels {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #model {
+    touch-action: none;
+    cursor: grab;
+  }
+  #model:active {
+    cursor: grabbing;
+  }
+  #traces,
+  #labels {
+    pointer-events: none;
+  }
+  #stage .tag {
+    position: absolute;
+    pointer-events: auto;
+    flex-direction: column;
+    align-items: start;
+    gap: 1px;
+    padding: 5px 4px;
+    line-height: 1.2;
+    text-align: left;
+    isolation: isolate;
+    text-shadow:
+      0 2px 12px #070a10,
+      0 1px 6px #020405;
+    color: #c3ccda;
+    font-size: clamp(13px, 1.08vw, 16px);
+    font-weight: 560;
+    letter-spacing: -0.015em;
+  }
+  #stage .tag strong {
+    color: #f4f7fd;
+    font-size: clamp(27px, 2.42vw, 39px);
+    font-weight: 530;
+    letter-spacing: -0.053em;
+    line-height: 1.19;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.22s;
+  }
+  #stage .tag sup {
+    font-size: 0.53em;
+    vertical-align: top;
+    position: relative;
+    top: 0.15em;
+    line-height: 1.35;
+    letter-spacing: -0.04em;
+    font-weight: 500;
+    margin-left: 2px;
+    color: var(--tone);
+  }
+  #stage .tag:hover strong,
+  #stage .tag:focus-visible strong {
+    color: var(--tone);
+  }
+  #stage .tag:before {
+    content: "";
+    position: absolute;
+    inset: -16px -18px;
+    z-index: -1;
+    background: radial-gradient(ellipse, #06091294, transparent 73%);
+    pointer-events: none;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* The model keeps its own labels and typography. */
+  #stage {
+    --gutter: clamp(20px, 3.12vw, 58px);
+    --head: max(18px, env(safe-area-inset-top));
+    --bar: 78px;
+    --line: #a8bbd22b;
+    --secondary: #a9b5c6;
+  }
+  #stage #fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  #stage header,
+  #stage #controls,
+  #stage .floating {
+    font:
+      460 14px/1.4 "Instrument Sans",
+      system-ui,
+      sans-serif;
+    letter-spacing: -0.005em;
+    color: #edf1f7;
+  }
+  #stage header,
+  .name,
+  .name span,
+  #controls,
+  .buttons,
+  #tip,
+  .sub,
+  .status,
+  .row {
+    display: flex;
+    align-items: center;
+  }
+  #stage :where(header, #controls, .floating) button {
+    height: 44px;
+    min-width: 44px;
+    gap: 8px;
+    padding-inline: 12px;
+    border-radius: 6px;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  #stage :where(header, #controls, .floating) button:focus-visible,
+  #stage summary:focus-visible {
+    outline: 2px solid #a8c9f6;
+    outline-offset: -2px;
+  }
+  #stage :where(header, #controls, .floating) svg {
+    width: 17px;
+    height: 17px;
+  }
+  #stage header {
+    position: absolute;
+    inset: var(--head) 0 auto;
+    padding-inline: var(--gutter);
+    justify-content: space-between;
+    z-index: 3;
+    pointer-events: none;
+  }
+  #stage header button,
+  #controls button {
+    pointer-events: auto;
+  }
+  .name {
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 630;
+    letter-spacing: -0.036em;
+  }
+  #stage .name .kamaji-mark {
+    width: 23px;
+    height: 23px;
+  }
+  .name span {
+    font-size: 14px;
+    font-weight: 440;
+    letter-spacing: 0;
+    color: #b8c2d1;
+  }
+  .name span:before {
+    content: "";
+    width: 1px;
+    height: 16px;
+    background: #505968;
+    transform: skewX(-18deg);
+    margin: 0 18px 0 9px;
+  }
+  #stage #sensors {
+    margin-right: -12px;
+    gap: 10px;
+    font-weight: 500;
+  }
+  #stage #sensors svg:first-child {
+    width: 18px;
+    height: 18px;
+    color: #89d3bb;
+  }
+  #stage #sensors svg:last-child {
+    width: 15px;
+    height: 15px;
+    color: var(--secondary);
+    transition: transform 0.18s;
+  }
+  #sensors[aria-expanded="true"] svg:last-child,
+  details[open] summary svg:last-child {
+    transform: rotate(180deg);
+  }
+  #stage #sensors[aria-expanded="true"] {
+    background: #a6b8d718;
+  }
+  #stage #controls {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 0 var(--gutter) env(safe-area-inset-bottom);
+    height: calc(var(--bar) + env(safe-area-inset-bottom));
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #controls:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+    right: var(--gutter);
+    height: 1px;
+    background: #a7bad026;
+  }
+  /* When a room fills the viewport, keep text legible over its lighting. */
+  #stage:has(#inspector:not([hidden])) header:after,
+  #inspector:not([hidden]) + #controls:after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--head)) 0 -38px;
+    z-index: -1;
+    background: linear-gradient(#060910df, #06091099 52%, transparent);
+  }
+  #inspector:not([hidden]) + #controls:after {
+    inset: -38px 0 0;
+    background: linear-gradient(transparent, #060910c9 43%, #060910eb);
+  }
+  #stage #tip {
+    font-size: 13px;
+    gap: 9px;
+    color: var(--secondary);
+    white-space: nowrap;
+  }
+  #stage #tip svg {
+    width: 16px;
+    height: 16px;
+  }
+  #stage #tip .lucide-hand {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    #stage #tip .lucide-hand {
+      display: block;
+    }
+    #stage #tip .lucide-mouse {
+      display: none;
+    }
+  }
+  .selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    translate: -50% 0;
+    height: var(--bar);
+  }
+  #stage .selector button {
+    padding-inline: 18px;
+    color: var(--secondary);
+    font-size: 15px;
+    gap: 8px;
+    font-weight: 490;
+  }
+  #stage .selector svg {
+    width: 18px;
+    height: 18px;
+  }
+  #stage .selector button[aria-pressed="true"] {
+    color: #fff;
+  }
+  .selector:after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    width: calc(50% - 24px);
+    height: 2px;
+    background: linear-gradient(90deg, #80b1ff, #70e5ee, #ffad72);
+    transition: transform 0.24s var(--curve);
+  }
+  .selector:has(#rh[aria-pressed="true"]):after {
+    transform: translateX(calc(100% + 24px));
+    background: linear-gradient(90deg, #8eddff, #52edd2, #80b1ff);
+  }
+  .buttons {
+    margin-left: auto;
+    gap: 5px;
+    margin-right: -14px;
+  }
+  #stage .buttons button,
+  #stage #reset {
+    padding-inline: 14px;
+    color: #c5cfdc;
+    font-size: 14px;
+  }
+  #stage .buttons button[aria-pressed="false"] {
+    color: var(--secondary);
+  }
+  #stage .buttons button svg {
+    color: #b0bed1;
+  }
+  .buttons:has(#project:not([hidden])) #visibility:after {
+    content: "";
+    height: 16px;
+    width: 1px;
+    position: absolute;
+    right: -3px;
+    background: var(--line);
+  }
+  #stage #reset {
+    margin-left: -12px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  #controls:has(#reset:not([hidden])) #tip {
+    display: none;
+  }
+  @media (hover: hover) {
+    #stage :is(header, #controls, .floating) button:hover,
+    #stage summary:hover {
+      color: white;
+      background-color: #a1b2d016;
+    }
+  }
+  #stage :is(header, #controls, .floating) button:active,
+  #stage summary:active {
+    scale: 1;
+    background-color: #b1c9eb22;
+  }
+  @media (max-width: 899px) {
+    #stage {
+      --edge: 24px;
+      --pad: 24px;
+      --head: max(13px, env(safe-area-inset-top));
+      --bar: 70px;
+    }
+    #stage .selector button {
+      font-size: 14px;
+      padding-inline: 14px;
+    }
+    #stage .buttons button {
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    .buttons {
+      margin-right: -10px;
+    }
+    #visibility span {
+      display: none;
+    }
+  }
+  @media (max-width: 700px) {
+    #stage #tip {
+      position: absolute;
+      left: 50%;
+      translate: -50% 0;
+      bottom: calc(100% + 20px);
+      font-size: 12px;
+    }
+    .selector {
+      position: relative;
+      left: auto;
+      translate: none;
+      margin-left: -12px;
+    }
+    #stage .selector button {
+      font-size: 13px;
+      gap: 6px;
+      padding-inline: 10px;
+    }
+    #stage .buttons button {
+      padding: 0 9px;
+      gap: 6px;
+    }
+    #stage #reset {
+      margin-left: auto;
+      width: 44px;
+      padding: 0;
+    }
+    #stage #reset span {
+      display: none;
+    }
+    #reset:not([hidden]) + .buttons {
+      margin-left: 5px;
+    }
+  }
+  @media (max-width: 530px) {
+    #inspector[hidden] + #controls #reset {
+      position: absolute;
+      left: 50%;
+      translate: -50% 0;
+      bottom: calc(100% + 7px);
+      width: auto;
+      padding-inline: 12px;
+    }
+    #inspector[hidden] + #controls #reset span {
+      display: inline;
+    }
+    #inspector[hidden] + #controls .buttons {
+      margin-left: auto;
+    }
+    #stage {
+      --edge: 20px;
+      --pad: 22px;
+    }
+    .name {
+      font-size: 18px;
+      gap: 8px;
+    }
+    .name span {
+      font-size: 13px;
+    }
+    .name span:before {
+      margin: 0 12px 0 6px;
+    }
+    #stage .name .kamaji-mark {
+      width: 21px;
+      height: 21px;
+    }
+    #stage #sensors {
+      font-size: 13px;
+      gap: 7px;
+      padding: 0 10px;
+      margin-right: -10px;
+    }
+    #stage .tag {
+      font-size: 13px;
+    }
+    #stage .tag strong {
+      font-size: 28px;
+    }
+    #project span {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    #stage .selector button {
+      padding-inline: 8px;
+      gap: 4px;
+    }
+  }
+  @media (max-width: 354px) {
+    #stage {
+      --edge: 14px;
+      --gutter: 14px;
+    }
+    #stage .name span,
+    #stage .selector svg {
+      display: none;
+    }
+    #stage .tag strong {
+      font-size: 24px;
+    }
+  }
+  @media (max-height: 670px) {
+    #stage {
+      --pad: 12px;
+    }
+    #stage #tip {
+      display: none;
+    }
+  }
+  @media (min-width: 530px) and (max-height: 500px) {
+    #stage {
+      min-height: 310px;
+      --edge: 18px;
+      --pad: 9px;
+      --head: max(1px, env(safe-area-inset-top));
+      --bar: 46px;
+    }
+    #stage .name {
+      font-size: 18px;
+      gap: 8px;
+    }
+    #stage .tag {
+      font-size: 12px;
+    }
+    #stage .tag strong {
+      font-size: 23px;
+    }
+    #stage .selector button {
+      padding-inline: 12px;
+      font-size: 13px;
+    }
+  }
+  #stage .floating {
+    position: absolute;
+    z-index: 5;
+    background: #121720f7;
+    border: 1px solid #b2c4e32e;
+    backdrop-filter: blur(22px);
+    box-shadow:
+      0 16px 44px #0006,
+      0 3px 7px #0002;
+    border-radius: 12px;
+    font-variant-numeric: tabular-nums;
+    animation: arrive 0.18s var(--curve);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+  #stage h2 {
+    margin: 0;
+    font-weight: 590;
+    font-size: 20px;
+    letter-spacing: -0.026em;
+  }
+  #stage .row,
+  #stage .sub,
+  #stage .status {
+    justify-content: space-between;
+  }
+  #stage #inventory {
+    --cell: 10px;
+    z-index: 6;
+    top: calc(var(--head) + 52px);
+    right: var(--gutter);
+    max-height: calc(100% - var(--head) - 66px - env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    width: min(362px, 100% - 2 * var(--gutter));
+    padding: 14px 10px 5px;
+  }
+  #inventory:not([hidden]) + #inspector {
+    visibility: hidden;
+  }
+  #stage:has(#inventory:not([hidden])):after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: #05080e55;
+  }
+  @media (max-width: 600px) {
+    #stage:has(#inventory:not([hidden])):after {
+      background: #05080ea6;
+      backdrop-filter: blur(4px);
+    }
+  }
+  #stage #inventory .sub {
+    padding: 4px var(--cell) 18px;
+    color: var(--secondary);
+    font-size: 12px;
+  }
+  #inventory h2 {
+    font-size: 17px;
+    color: #f3f5fa;
+  }
+  #stage #inventory .sensorRow,
+  #stage .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 68px 70px;
+    gap: 4px;
+    width: 100%;
+    padding-inline: var(--cell);
+    align-items: center;
+    text-align: right;
+  }
+  #stage .columns {
+    font-size: 12px;
+    color: var(--secondary);
+    padding-bottom: 8px;
+  }
+  .columns span:first-child {
+    text-align: left;
+  }
+  #stage #inventory .sensorRow b {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 480;
+    text-align: left;
+    letter-spacing: -0.01em;
+  }
+  #stage #inventory .sensorRow b:before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+  #stage #inventory .sensorRow.estimated b:before {
+    box-shadow: inset 0 0 0 1px var(--tone);
+    background: none;
+  }
+  .sensorRow span:last-child {
+    color: #c6ccda;
+  }
+  #inventory .rule {
+    height: 1px;
+    margin: 5px var(--cell);
+    background: var(--line);
+  }
+  #inventory small {
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    color: var(--secondary);
+    margin: 12px var(--cell) 16px;
+  }
+  #inventory .system {
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+    color: var(--secondary);
+    font-size: 13px;
+  }
+  #stage summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    height: 44px;
+    color: #e7edf7;
+    padding: 0 var(--cell);
+  }
+  #stage summary svg {
+    color: var(--secondary);
+  }
+  #stage summary::-webkit-details-marker {
+    display: none;
+  }
+  #stage summary svg:last-child {
+    margin-left: auto;
+    transition: transform 0.18s;
+  }
+
+  .system .row {
+    padding: 6px var(--cell);
+  }
+  .system .row:last-child {
+    margin-bottom: 9px;
+  }
+  .system b {
+    font-weight: 500;
+    color: #ecf2fb;
+  }
+  #stage #inspector {
+    width: 310px;
+    left: var(--edge);
+    top: calc(50% - 134px);
+    padding: 12px 22px 5px;
+  }
+  #stage #inspector .close {
+    width: 44px;
+    margin-right: -13px;
+    padding: 0;
+    color: #b6c1ce;
+  }
+  #stage .data {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 17px 0 22px;
+  }
+  #stage .data div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--secondary);
+    font-size: 13px;
+  }
+  #stage .data strong {
+    font-size: 38px;
+    color: #f2f6fa;
+    font-weight: 480;
+    letter-spacing: -0.045em;
+    line-height: 1.12;
+  }
+  #stage .data sup {
+    top: auto;
+    color: var(--tone);
+    vertical-align: top;
+    font-size: 0.5em;
+    letter-spacing: -0.03em;
+    margin-left: 3px;
+    line-height: 1.62;
+  }
+  #stage #source {
+    border-top: 1px solid var(--line);
+    padding: 14px 0 15px;
+    color: #c1cad7;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  #stage #source:not(:has(.status)) {
+    font-family: Manrope, system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  #stage .data strong:not(:has(sup)) {
+    color: var(--secondary);
+  }
+  #stage .status {
+    color: #e1e6f2;
+  }
+  #stage .status span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #99d9c5;
+    font-size: 12px;
+  }
+  #stage .status span:before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  #stage .info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 9px;
+    color: var(--secondary);
+    font-size: 13px;
+  }
+  #stage .info svg:last-child {
+    margin-left: 10px;
+  }
+  #stage #paging {
+    border-top: 1px solid var(--line);
+    padding-top: 5px;
+  }
+  #stage #paging button {
+    font-size: 13px;
+    gap: 6px;
+    color: #d3deeb;
+    padding: 0 10px;
+  }
+  #stage #paging #prev {
+    margin-left: -14px;
+  }
+  #stage #paging #next {
+    margin-right: -14px;
+  }
+  #stage #paging svg {
+    color: var(--secondary);
+  }
+  @media (max-width: 899px) {
+    #stage #inspector {
+      width: min(430px, 100% - 2 * var(--edge));
+      left: 50%;
+      translate: -50% 0;
+      bottom: calc(var(--pad) + 78px + env(safe-area-inset-bottom));
+      top: auto;
+      padding: 7px 20px 4px;
+    }
+    #stage .data {
+      margin: 8px 0 14px;
+    }
+    #stage .data strong {
+      font-size: 34px;
+    }
+    #stage #source {
+      padding: 10px 0;
+    }
+    #stage .info {
+      margin-top: 5px;
+    }
+    #stage #paging {
+      padding-top: 3px;
+    }
+  }
+  @media (max-width: 370px) {
+    #stage #inventory {
+      --cell: 6px;
+      width: calc(100% - 28px);
+      right: 14px;
+    }
+    #stage #inventory .sensorRow,
+    #stage .columns {
+      grid-template-columns: 1fr 62px 66px;
+      font-size: 13px;
+    }
+    #stage #inventory .columns {
+      font-size: 12px;
+    }
+  }
+  @media (max-height: 670px) {
+    #stage #inspector {
+      padding: 4px 17px 3px;
+    }
+    #stage .data {
+      margin: 2px 0 8px;
+    }
+    #stage #source {
+      padding: 6px 0;
+    }
+    #stage #paging {
+      padding-top: 2px;
+    }
+  }
+  @media (min-width: 530px) and (max-height: 500px) {
+    #stage #inspector {
+      left: var(--edge);
+      top: calc(50% - 6px);
+      translate: 0 -50%;
+      bottom: auto;
+      width: 226px;
+      padding: 4px 14px 2px;
+    }
+    #stage .data {
+      gap: 6px;
+      margin: 5px 0 10px;
+    }
+    #stage .data div {
+      font-size: 12px;
+      gap: 2px;
+    }
+    #stage .data strong {
+      font-size: 26px;
+    }
+    #stage h2 {
+      font-size: 17px;
+    }
+    #stage #readout #source,
+    #stage .info {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #stage #inspector .close,
+    #stage #paging button {
+      height: 36px;
+      font-size: 12px;
+      gap: 1px;
+    }
+    #stage #inventory {
+      top: 47px;
+      max-height: calc(100% - 58px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #stage * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+#stage {
+  width: 100%;
+}
+#stage nav {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 0 var(--cell);
+  font-size: 13px;
+}
+#stage nav a {
+  padding-block: 12px;
+}
+#stage nav a:hover {
+  text-decoration: underline;
+}
+#stage .connection {
+  position: absolute;
+  top: 62px;
+  right: var(--gutter);
+  font-size: 12px;
+  color: var(--secondary);
+}

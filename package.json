@@ -1,17 +1,20 @@
 {
-  "name": "kamaji-frontend",
+  "name": "kamaji",
   "private": true,
   "type": "module",
   "workspaces": [
-    "apps/*"
+    "frontend/apps/*",
+    "frontend/packages/*"
   ],
   "scripts": {
     "dashboard": "npm run dev -w dashboard",
     "studio": "npm run dev -w studio",
-    "build": "npm run build --workspaces",
-    "test:browser": "playwright test",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "build": "npm run build --workspaces --if-present",
+    "test:browser": "playwright test --config frontend/playwright.config.ts",
+    "check": "svelte-check --workspace frontend --tsconfig ./tsconfig.json && npm run typecheck -w dashboard-v2",
+    "test": "node --experimental-strip-types --test frontend/tests/*.test.ts",
+    "dashboard:v2": "npm run dev -w dashboard-v2",
+    "lint": "npm run lint --workspaces --if-present"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.0",

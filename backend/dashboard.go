@@ -9,9 +9,13 @@ import (
 func dashboardHandler(api http.Handler, dir, floorplan string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api)
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("/settings.json", settingsHandler(filepath.Join(filepath.Dir(floorplan), "settings.json")))
+	serveDashboard := func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, filepath.Join(dir, "index.html"))
-	})
+	}
+	for _, path := range []string{"/{$}", "/analytics/floorplan", "/analytics/system", "/analytics/sensors", "/settings/floorplan"} {
+		mux.HandleFunc("GET "+path, serveDashboard)
+	}
 	mux.HandleFunc("GET /assets/{file}", func(w http.ResponseWriter, r *http.Request) {
 		file := r.PathValue("file")
 		if !filepath.IsLocal(file) || filepath.Base(file) != file {

@@ -1,0 +1,9 @@
+{
+  "name": "@kamaji/floorplan",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./model": "./model.ts",
+    "./resolve": "./resolve.ts"
+  }
+}

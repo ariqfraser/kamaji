@@ -1,8 +1,8 @@
 # Kamaji frontend
 
-From `frontend/`, run `npm ci` with Node 24. Use `npm run dashboard` for the dashboard on port 5173 or `npm run studio` for the independent local editor on port 5174. The dashboard dev server forwards API requests to Kamaji on 127.0.0.1:8080. Studio works offline after the local dependencies are installed.
+Run `npm ci` from the repository root with Node 24. See the [workspace commands](../README.md) for both dashboards and Studio. The original dashboard proxies API requests to `127.0.0.1:8080`. Studio works offline after installation.
 
-Run `npm run check`, `npm test`, and `npm run build` for verification. Each app also builds independently with `npm run build -w dashboard` or `npm run build -w studio`.
+The following notes describe the original dashboard and Studio.
 
 ## Floorplan
 
@@ -14,10 +14,15 @@ The colour scales span 12–27 °C and 25–80% RH. Temperature colours interpol
 
 ## Deployment
 
-Run the existing root `deploy.ps1` to build on the development machine and install the dashboard alongside the ARMv6 executable. On first deployment it seeds `~/.kamaji/floorplan.json` with the ground floor. Subsequent deployments preserve the installed configuration and update `~/.kamaji/floorplan.default.json`. To adopt the new default on an existing installation, copy that file over `~/.kamaji/floorplan.json` and reload. Go accepts `-dashboard-dir` and `-floorplan` to override the installed paths. For a local production smoke test from the repository root, run:
+Run `./scripts/deploy.ps1` in PowerShell from the repository root. It builds dashboard V2 and the Linux ARMv6 executable, uploads them to `admin@kamaji.local` and restarts the installed `kamaji.service`. Enter the Pi user's sudo password when prompted.
+
+V2 bundles the default floorplan. The script also refreshes `~/.kamaji/floorplan.default.json` and seeds `~/.kamaji/floorplan.json` only if missing. Existing settings and readings are preserved.
+
+To test the built V2 dashboard locally, run the following from the repository root.
 
 ```sh
-go run . -dashboard-dir frontend/apps/dashboard/dist -floorplan frontend/default/floorplan.json
+npm run build -w dashboard-v2
+go -C backend run . -dashboard-dir ../frontend/apps/dashboard-v2/dist
 ```
 
 Heating status and commands require a controller contract. The current service only provides sensor data.

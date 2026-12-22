@@ -1,3 +1,6 @@
 node_modules/
 frontend/apps/*/dist/
 
+/kamaji
+/backend/kamaji
+/backend/kamaji.exe

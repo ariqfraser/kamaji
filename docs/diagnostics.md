@@ -70,7 +70,7 @@ or automatic replay of samples lost during storage trouble.
 Run Kamaji under systemd to capture stdout/stderr, including Go panic output:
 
 ```bash
-sudo install -m 0644 deploy/kamaji.service /etc/systemd/system/kamaji.service
+sudo install -m 0644 scripts/kamaji.service /etc/systemd/system/kamaji.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now kamaji
 sudo journalctl -u kamaji -f

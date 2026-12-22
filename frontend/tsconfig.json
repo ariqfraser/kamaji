@@ -17,7 +17,7 @@
     ]
   },
   "include": [
-    "apps",
+    "apps/dashboard", "apps/studio",
     "packages",
     "tests"
   ]

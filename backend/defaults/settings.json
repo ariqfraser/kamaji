@@ -1,0 +1,37 @@
+{
+  "theme": "dark",
+  "colours": {
+    "temperature": [
+      {
+        "at": 14,
+        "hex": "#689bff"
+      },
+      {
+        "at": 16.3,
+        "hex": "#9bdafa"
+      },
+      {
+        "at": 16.5,
+        "hex": "#ffdb51"
+      },
+      {
+        "at": 17,
+        "hex": "#ff982c"
+      },
+      {
+        "at": 18,
+        "hex": "#ff4747"
+      }
+    ],
+    "humidity": [
+      {
+        "at": 30,
+        "hex": "#39c997"
+      },
+      {
+        "at": 80,
+        "hex": "#7985fd"
+      }
+    ]
+  }
+}
